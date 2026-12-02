@@ -198,12 +198,17 @@
 }
 @container home-dashboard (min-width: 51rem) {
   .app .home-dashboard > :is(.position-summary, .month-summary),
-  .app .home-dashboard > .home-todos:has(+ .categories-card),
-  .app .home-dashboard > .home-todos + .categories-card {
+  .app
+    .home-dashboard
+    > .home-todos:has(+ :is(.categories-card, .home-coming-up)),
+  .app .home-dashboard > .home-todos + :is(.categories-card, .home-coming-up),
+  .app .home-dashboard > .categories-card:has(+ .home-insight),
+  .app .home-dashboard > .categories-card + .home-insight {
     grid-column: span 1;
   }
-  .app .home-dashboard > .home-todos {
-    align-content: start;
+  /* Paired cards keep their own height instead of stretching to the taller one. */
+  .app .home-dashboard > :is(.home-todos, .home-coming-up, .home-insight) {
+    align-self: start;
   }
 }
 @container (max-width: 19rem) {

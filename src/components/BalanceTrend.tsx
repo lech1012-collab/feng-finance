@@ -375,7 +375,11 @@ export function BalanceTrend(props: BalanceTrendProps) {
           data-verified={summary.latest.verified}
         >
           <strong className="financial-value">
-            {converted ? "≈ " : ""}
+            {converted ? (
+              <span className="figure-mark figure-approximate">≈ </span>
+            ) : (
+              ""
+            )}
             {money(
               debt ? Math.abs(summary.latest.value) : summary.latest.value,
               currency,

@@ -46,19 +46,16 @@ export const settingsTitles: Record<string, string> = {
   about: "About and feedback",
   danger: "Danger zone",
 };
+// Fewer, task-based groups: a group heading never just repeats its only row.
 const groups = [
-  ["Appearance", ["appearance"]],
-  ["Money", ["currency", "period", "reports"]],
-  ["Transfers", ["transfers"]],
+  ["Preferences", ["appearance", "currency", "period", "reminders"]],
+  ["Organising money", ["categories", "rules", "transfers", "reports"]],
+  ["Statements", ["imports", "statements", "diagnostics"]],
   [
-    "Categorisation",
-    ["categories", "rules", "imports", "statements", "diagnostics"],
+    "Privacy and backup",
+    ["security", "storage", "backup", "export", "changes"],
   ],
-  ["Reminders", ["reminders"]],
-  ["Security", ["security", "storage"]],
-  ["Backup and restore", ["backup", "export", "changes"]],
-  ["About and feedback", ["about"]],
-  ["Demo data", ["demo"]],
+  ["Help", ["about", "demo"]],
   ["Danger zone", ["danger"]],
 ] as const;
 const sectionIcons = {

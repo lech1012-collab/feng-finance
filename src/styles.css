@@ -2997,50 +2997,30 @@ h3 {
 .app {
   min-height: 100dvh;
   background: var(--canvas);
+  /* Section colour identifies the current area in navigation only. Actions,
+     selections and focus use the single brand accent on every page so that
+     amber, pink and violet keep their meaning as warning and data colours. */
+  --section-accent: var(--accent);
   --positive: var(--accent);
   --chart-income: var(--accent);
 }
 .app[data-page="transactions"] {
-  --accent: #c4a6ff;
-  --accent-ink: #261640;
-  --soft: #36274c;
-  --surface: #221e2e;
-  --raised: #302940;
+  --section-accent: #c4a6ff;
 }
 .app[data-page="analysis"] {
-  --accent: #f1c078;
-  --accent-ink: #34220b;
-  --soft: #423322;
-  --surface: #27221c;
-  --raised: #362e24;
+  --section-accent: #f1c078;
 }
 .app[data-page="import"] {
-  --accent: #ffad98;
-  --accent-ink: #391a14;
-  --soft: #482e2a;
-  --surface: #2a201f;
-  --raised: #3a2b29;
+  --section-accent: #ffad98;
 }
 .app[data-page="settings"] {
-  --accent: #bbcae2;
-  --accent-ink: #202a3b;
-  --soft: #303c4e;
-  --surface: #202630;
-  --raised: #2b3442;
+  --section-accent: #bbcae2;
 }
 .app[data-page="planning"] {
-  --accent: #eea4cf;
-  --accent-ink: #381c30;
-  --soft: #472c40;
-  --surface: #2a2028;
-  --raised: #392e37;
+  --section-accent: #eea4cf;
 }
 :root[data-theme="light"] .app[data-page="planning"] {
-  --accent: #913b70;
-  --accent-ink: #fff;
-  --soft: #fbe6f3;
-  --surface: #fffbfe;
-  --raised: #f8edf5;
+  --section-accent: #913b70;
 }
 .planning-entry {
   display: grid;
@@ -3232,32 +3212,16 @@ h3 {
   }
 }
 :root[data-theme="light"] .app[data-page="transactions"] {
-  --accent: #7040ad;
-  --accent-ink: #fff;
-  --soft: #efe6fc;
-  --surface: #fefcff;
-  --raised: #f3edfa;
+  --section-accent: #7040ad;
 }
 :root[data-theme="light"] .app[data-page="analysis"] {
-  --accent: #88540d;
-  --accent-ink: #fff;
-  --soft: #fff0d8;
-  --surface: #fffdf9;
-  --raised: #faf1e3;
+  --section-accent: #88540d;
 }
 :root[data-theme="light"] .app[data-page="import"] {
-  --accent: #a9412b;
-  --accent-ink: #fff;
-  --soft: #ffebe5;
-  --surface: #fffaf8;
-  --raised: #fbeeea;
+  --section-accent: #a9412b;
 }
 :root[data-theme="light"] .app[data-page="settings"] {
-  --accent: #435d87;
-  --accent-ink: #fff;
-  --soft: #e6edf7;
-  --surface: #fcfdff;
-  --raised: #ecf0f6;
+  --section-accent: #435d87;
 }
 .category-kpis {
   display: grid;

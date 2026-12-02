@@ -1,3 +1,4 @@
+import { Ellipsis } from "lucide-react";
 import { recurringReportingTotal } from "../analytics/subscription-summary";
 import { ImportButton } from "../components/ImportPicker";
 import { Toast } from "../components/Toast";
@@ -146,11 +147,11 @@ function SubscriptionCard({
         style={{ transform: `translateX(${swipe.offset}px)` }}
       >
         <div>
-          <p className="eyebrow">
-            {s.cadence
-              ? `Recurring ${s.cadence} charge`
-              : "Possible subscription · unconfirmed"}
-          </p>
+          {/* The cadence already follows the amount ("/ month"); only an
+              unconfirmed pattern needs a label above the name. */}
+          {!s.cadence && (
+            <p className="eyebrow">Possible subscription · unconfirmed</p>
+          )}
           <h2>
             {displayMerchant({ merchant: s.merchant, description: s.merchant })}
           </h2>
@@ -274,7 +275,10 @@ function SubscriptionCard({
             </button>
           ))}
         <details className="object-menu">
-          <summary>More status options</summary>
+          <summary>
+            <span className="sr-only">More status options</span>
+            <Ellipsis aria-hidden="true" size={18} />
+          </summary>
           {statuses
             .filter(
               ([status]) =>

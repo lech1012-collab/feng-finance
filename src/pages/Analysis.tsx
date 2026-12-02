@@ -386,7 +386,7 @@ export default function Analysis({
     <>
       {property && (
         <Link className="back-link" to="/analysis">
-          ← Analyse
+          ‹ Analyse
         </Link>
       )}
       <div className="page-heading">

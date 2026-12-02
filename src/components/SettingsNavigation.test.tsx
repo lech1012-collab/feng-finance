@@ -17,15 +17,11 @@ it("orders Settings groups according to the release layout and keeps advanced to
       .getAllByRole("heading")
       .map((heading) => heading.textContent),
   ).toEqual([
-    "Appearance",
-    "Money",
-    "Transfers",
-    "Categorisation",
-    "Reminders",
-    "Security",
-    "Backup and restore",
-    "About and feedback",
-    "Demo data",
+    "Preferences",
+    "Organising money",
+    "Statements",
+    "Privacy and backup",
+    "Help",
     "Danger zone",
   ]);
   expect(
@@ -34,22 +30,28 @@ it("orders Settings groups according to the release layout and keeps advanced to
   expect(
     within(menu).queryByRole("link", { name: "Tags" }),
   ).not.toBeInTheDocument();
-  const categorisation = screen.getByRole("region", { name: "Categorisation" });
+  const organising = screen.getByRole("region", { name: "Organising money" });
   expect(
-    within(categorisation)
+    within(organising)
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual([
-    "Categories",
-    "Rules",
-    "Import layouts",
-    "Statement history",
-    "Import diagnostics",
-  ]);
-  const backup = screen.getByRole("region", { name: "Backup and restore" });
+  ).toEqual(["Categories", "Rules", "Transfer matching", "Reports"]);
+  const statements = screen.getByRole("region", { name: "Statements" });
+  expect(
+    within(statements)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual(["Import layouts", "Statement history", "Import diagnostics"]);
+  const backup = screen.getByRole("region", { name: "Privacy and backup" });
   expect(
     within(backup)
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual(["Backup and restore", "Export", "Recent changes"]);
+  ).toEqual([
+    "App lock",
+    "Device storage",
+    "Backup and restore",
+    "Export",
+    "Recent changes",
+  ]);
 });

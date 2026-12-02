@@ -11,6 +11,7 @@ import "./pages/workspace-glass.css";
 import "./pages/insights-glass.css";
 import "./pages/home-glass.css";
 import "./focus-modality.css";
+import "./refinements.css";
 
 const stopTrackingFocusModality = trackFocusModality(document);
 import.meta.hot?.dispose(stopTrackingFocusModality);

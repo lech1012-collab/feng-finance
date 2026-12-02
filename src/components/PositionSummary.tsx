@@ -20,6 +20,7 @@ import { manualCashBalance } from "../analytics/manual-cash";
 import { reportingBalanceHistory } from "../analytics/reporting-balance-history";
 import { BalanceTrend, type BalanceTrendProps } from "./BalanceTrend";
 import { ContextHelp } from "./ContextHelp";
+import { QualifiedFigure } from "./QualifiedFigure";
 
 type PositionSummaryProps = BalanceTrendProps & {
   pots: Pot[];
@@ -247,9 +248,13 @@ function PositionSnapshot({
                 : undefined
             }
           >
-            {total === undefined || !complete
-              ? "Unavailable"
-              : `${converted ? "≈ " : ""}${money(total, currency)}${complete ? "" : "*"}`}
+            {total === undefined || !complete ? (
+              "Unavailable"
+            ) : (
+              <QualifiedFigure
+                text={`${converted ? "≈ " : ""}${money(total, currency)}${complete ? "" : "*"}`}
+              />
+            )}
           </strong>
         </div>
       </div>
@@ -268,9 +273,13 @@ function PositionSnapshot({
           <strong
             className={cash === undefined ? "metric-unavailable" : undefined}
           >
-            {cash === undefined
-              ? "Not imported"
-              : `${converted ? "≈ " : ""}${money(cash, currency)}${cashItems.every((i) => i.reliable) ? "" : "*"}`}
+            {cash === undefined ? (
+              "Not imported"
+            ) : (
+              <QualifiedFigure
+                text={`${converted ? "≈ " : ""}${money(cash, currency)}${cashItems.every((i) => i.reliable) ? "" : "*"}`}
+              />
+            )}
           </strong>
           {setAside !== undefined && setAside > 0 && (
             <small>
@@ -298,9 +307,13 @@ function PositionSnapshot({
               cardDebt === undefined ? "metric-unavailable" : undefined
             }
           >
-            {cardDebt === undefined
-              ? "Unknown"
-              : `${converted ? "≈ " : ""}${money(cardDebt, currency)}${cards.every((i) => i.reliable) ? "" : "*"}`}
+            {cardDebt === undefined ? (
+              "Unknown"
+            ) : (
+              <QualifiedFigure
+                text={`${converted ? "≈ " : ""}${money(cardDebt, currency)}${cards.every((i) => i.reliable) ? "" : "*"}`}
+              />
+            )}
           </strong>
         </div>
       </Link>

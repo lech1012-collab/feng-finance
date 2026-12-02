@@ -255,7 +255,7 @@ export default function CategoryPage({
         state={{ returnTo: location.state?.parentReturnTo }}
         className="back-link"
       >
-        ← {back.label}
+        ‹ {back.label}
       </Link>
       <div className="page-heading">
         <div>
