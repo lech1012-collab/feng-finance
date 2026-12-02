@@ -27,6 +27,8 @@ describe("release UI money formatting", () => {
   it("keeps compact calendar labels signed while leaving portable decimals exact", () => {
     expect(compactMoney(-125912, "GBP")).toBe("−£1.3k");
     expect(compactMoney(-85000, "GBP")).toBe("−£850");
+    expect(compactMoney(99960, "GBP")).toBe("£1k");
+    expect(compactMoney(99949, "GBP")).toBe("£999");
     expect(decimalMoney(-125912, "GBP")).toBe("-1259.12");
     expect(money(-1234, "KWD")).toContain("−KWD");
     expect(money(-1234, "KWD")).toContain("1.234");

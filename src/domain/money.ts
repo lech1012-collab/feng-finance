@@ -101,5 +101,7 @@ export function compactMoney(minor: number, currency = "GBP") {
       .formatToParts(0)
       .find((part) => part.type === "currency")?.value ?? currency;
   const magnitude = Math.abs(value);
-  return `${value < 0 ? "−" : ""}${symbol}${magnitude >= 1000 ? `${+(magnitude / 1000).toFixed(1)}k` : Math.round(magnitude)}`;
+  // Round before choosing the unit so £999.60 reads "£1k", not "£1000".
+  const whole = Math.round(magnitude);
+  return `${value < 0 ? "−" : ""}${symbol}${whole >= 1000 ? `${+(magnitude / 1000).toFixed(1)}k` : whole}`;
 }
