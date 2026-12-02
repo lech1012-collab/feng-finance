@@ -11,6 +11,7 @@ import { redactedDiagnosticsText } from "../beta/diagnostics-redaction";
 import { download } from "../storage/backup";
 import { ContextHelp } from "./ContextHelp";
 import "./import-settings.css";
+import { localIsoDate } from "../domain/dates";
 
 export function ImportDiagnosticsSettings({
   database = db,
@@ -97,7 +98,7 @@ export function ImportDiagnosticsSettings({
                 download(
                   redactedDiagnosticsText(entries, APP_VERSION),
                   "application/json",
-                  `feng-redacted-diagnostics-${new Date().toISOString().slice(0, 10)}.json`,
+                  `feng-redacted-diagnostics-${localIsoDate()}.json`,
                 );
               }, "Redacted diagnostics prepared. All extracted text and financial values have been removed.")
             }

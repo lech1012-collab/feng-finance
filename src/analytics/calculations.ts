@@ -1,6 +1,6 @@
 import { categoryColor } from "../domain/palette";
 import type { Category, Transaction } from "../domain/models";
-import { monthOffset, monthBounds } from "../domain/dates";
+import { monthOffset, monthBounds, localIsoDate } from "../domain/dates";
 import { money, safeSum, currencyPrecision } from "../domain/money";
 import { financialType } from "../domain/transaction-type";
 import { effectiveTransactions } from "./effective-transactions";
@@ -204,7 +204,7 @@ export function recurring(transactions: Transaction[], currency: string) {
 export function statementIsCurrent(
   end: string | undefined,
   month: string,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const lastDay = new Date(Date.parse(monthBounds(month)[1]) - 86400000)
     .toISOString()

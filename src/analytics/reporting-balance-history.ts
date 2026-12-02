@@ -5,7 +5,7 @@ import type {
   Statement,
   Transaction,
 } from "../domain/models";
-import { monthBounds } from "../domain/dates";
+import { monthBounds, localIsoDate } from "../domain/dates";
 import { safeSum } from "../domain/money";
 import { datedBalanceHistory } from "./balances";
 import { ledgerTransactions } from "./effective-transactions";
@@ -60,7 +60,7 @@ export function reportingBalanceHistory(
   month: string,
   currency: string,
   period: number,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const included = accounts.filter((a) => a.includeInNetWorth !== false);
   const bankAccounts = included.filter((a) => a.tracking !== "manual");

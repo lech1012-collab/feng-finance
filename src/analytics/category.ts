@@ -5,7 +5,7 @@ import type {
   Transaction,
   Setting,
 } from "../domain/models";
-import { monthBounds, monthOffset } from "../domain/dates";
+import { monthBounds, monthOffset, localIsoDate } from "../domain/dates";
 import { cashFlow, propertyFlow } from "./calculations";
 import { safeSum } from "../domain/money";
 import { effectiveTransactions } from "./effective-transactions";
@@ -16,7 +16,7 @@ export function completeMonth(
   month: string,
   accounts: Account[],
   statements: Statement[],
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const [start, end] = monthBounds(month);
   if (end > today || !accounts.length) return false;
@@ -57,7 +57,7 @@ export function categoryOverview(
   month: string,
   currency: string,
   window = 6,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
   isComplete?: (month: string) => boolean,
   periodSettings: Setting[] = [],
   periodRows: Transaction[] = transactions,

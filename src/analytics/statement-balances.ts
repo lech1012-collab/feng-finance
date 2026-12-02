@@ -1,6 +1,6 @@
 import { reconciliationTolerance } from "../domain/reconcile";
 import type { Statement, Transaction } from "../domain/models";
-import { parseDate } from "../domain/dates";
+import { parseDate, localIsoDate } from "../domain/dates";
 import { safeSum } from "../domain/money";
 import { ledgerTransactions } from "./effective-transactions";
 
@@ -52,7 +52,7 @@ export interface StatementBalanceEvidence {
 export function statementBalanceEvidence(
   statement: Statement,
   transactions: Transaction[],
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ): StatementBalanceEvidence {
   const asOfDate = statementBalanceDate(statement);
   const result = (reason: string): StatementBalanceEvidence => ({
@@ -116,7 +116,7 @@ export function statementBalanceEvidence(
 export function reconciledStatementBalances(
   statements: Statement[],
   transactions: Transaction[],
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const grouped = statementRowsById(transactions);
   return statements.filter(

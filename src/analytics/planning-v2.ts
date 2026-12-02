@@ -10,7 +10,12 @@ import type {
   Transaction,
   ManualValuation,
 } from "../domain/models";
-import { monthBounds, monthOffset, parseDate } from "../domain/dates";
+import {
+  monthBounds,
+  monthOffset,
+  parseDate,
+  localIsoDate,
+} from "../domain/dates";
 import { currencyPrecision, money, safeSum } from "../domain/money";
 import { normalizeMerchant } from "../domain/normalize";
 import { detectSubscriptions, readReview } from "./subscriptions";
@@ -678,7 +683,7 @@ export function paidInFullMonthly(
   account: Account,
   statements: Statement[],
   transactions: Transaction[],
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   if (!isCreditCardType(account.accountType)) return false;
   const docs = statements
@@ -721,7 +726,7 @@ export function debtBalances(
   valuations: ManualValuation[],
   transactions: Transaction[],
   month: string,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const end = addDays(monthBounds(month)[1], -1),
     asOf = end < today ? end : today;

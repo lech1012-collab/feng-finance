@@ -11,7 +11,7 @@ import { cashFlow, propertyFlow } from "./calculations";
 import { effectiveTransactions } from "./effective-transactions";
 import { projectedReportingTransactions, workingDayAge } from "./fx";
 import { reportingPeriod } from "../domain/period";
-import { monthOffset } from "../domain/dates";
+import { monthOffset, localIsoDate } from "../domain/dates";
 export function reportingCoverage(
   accounts: Account[],
   statements: Statement[],
@@ -21,7 +21,7 @@ export function reportingCoverage(
   rates: FxRate[],
   settings: Setting[],
   proposals: TransferProposal[] = [],
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
   preparedProjection?: ReturnType<typeof projectedReportingTransactions>,
 ) {
   const range = reportingPeriod(month, settings, rows);

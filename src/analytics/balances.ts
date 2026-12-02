@@ -1,13 +1,13 @@
 import { reconciliationTolerance } from "../domain/reconcile";
 import type { Account, Statement, Transaction } from "../domain/models";
-import { monthBounds, monthOffset } from "../domain/dates";
+import { monthBounds, monthOffset, localIsoDate } from "../domain/dates";
 import { safeSum } from "../domain/money";
 import { statementBalanceDate, statementRowsById } from "./statement-balances";
 export function accountSnapshot(
   account: Account,
   statements: Statement[],
   month: string,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const cutoff = monthBounds(month)[1];
   const statement = statements
@@ -172,7 +172,7 @@ export function datedBalanceHistory(
   month: string,
   currency: string,
   period: number,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const scoped = accounts.filter((a) => a.currency === currency);
   const accountIds = new Set(scoped.map((a) => a.id));
