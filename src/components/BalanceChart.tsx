@@ -17,6 +17,7 @@ import { reconciledStatementBalances } from "../analytics/statement-balances";
 import { currencyPrecision, money } from "../domain/money";
 import { ImportButton } from "./ImportPicker";
 import { ContextHelp } from "./ContextHelp";
+import { isCreditCardType } from "../domain/account-type";
 const accountColors = [
   "#7ab8ff",
   "#ceabff",
@@ -74,7 +75,7 @@ export function BalanceChart({
   );
   const data = history.data;
   const hasCashAccount = scoped.some(
-    (account) => account.accountType !== "credit",
+    (account) => !isCreditCardType(account.accountType),
   );
   const status = (point: (typeof data)[number]) =>
     point.total !== null

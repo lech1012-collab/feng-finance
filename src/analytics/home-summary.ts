@@ -4,6 +4,7 @@ import { safeSum } from "../domain/money";
 import { financialType } from "../domain/transaction-type";
 import { readReminderConfig, REMINDER_KEY } from "./reminders";
 import { convertMinor, projectedReportingTransactions } from "./fx";
+import { isCreditCardType } from "../domain/account-type";
 
 /** Transfer labels use account identity, not amount similarity. A card payment
  * can be recognized on either side of a stored transfer pair. */
@@ -14,11 +15,7 @@ export function transferKind(
 ): "card" | "internal" {
   const creditIds = new Set(
     accounts
-      .filter(
-        (account) =>
-          account.accountType === "credit" ||
-          account.accountType === "credit_card",
-      )
+      .filter((account) => isCreditCardType(account.accountType))
       .map((a) => a.id),
   );
   if (

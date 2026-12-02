@@ -35,6 +35,7 @@ import {
 } from "./recurring-events";
 import { accountSnapshot } from "./balances";
 import { latestValuation } from "./net-worth";
+import { isCreditCardType } from "../domain/account-type";
 
 const stamp = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const addDays = (date: string, days: number) =>
@@ -580,7 +581,7 @@ export function debtPayoff(
   const missingPayment = debts.find(
     (d) =>
       d.accountType &&
-      !["credit", "credit_card"].includes(d.accountType) &&
+      !isCreditCardType(d.accountType) &&
       !(d.minimumMinor && d.minimumMinor > 0),
   );
   if (missingPayment)
@@ -679,7 +680,7 @@ export function paidInFullMonthly(
   transactions: Transaction[],
   today = new Date().toISOString().slice(0, 10),
 ) {
-  if (!["credit", "credit_card"].includes(account.accountType)) return false;
+  if (!isCreditCardType(account.accountType)) return false;
   const docs = statements
     .filter(
       (s) => s.accountId === account.id && statementBalanceDate(s) <= today,

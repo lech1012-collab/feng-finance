@@ -19,6 +19,7 @@ import { ManualAccountEditor } from "../components/ManualAccountEditor";
 import { Sheet, SheetFooter } from "../components/Sheet";
 import { Toast } from "../components/Toast";
 import { ContextHelp } from "../components/ContextHelp";
+import { isCreditCardType } from "../domain/account-type";
 
 export default function Accounts() {
   const back = returnTarget(useLocation().state?.returnTo, "/");
@@ -191,9 +192,7 @@ export function AccountsContent() {
               const evidence =
                 snapshot.statement &&
                 statementBalanceEvidence(snapshot.statement, data.rows, today);
-              const card = ["credit", "credit_card"].includes(
-                account.accountType,
-              );
+              const card = isCreditCardType(account.accountType);
               const AccountIcon = card
                 ? CreditCard
                 : wallet

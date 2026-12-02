@@ -287,3 +287,23 @@ it("labels an overpaid card as credit and preserves an actual zero balance", () 
     "£6,357.90",
   );
 });
+
+it("reports a legacy credit_card account as card debt, not cash", () => {
+  const legacyCard = { ...card, accountType: "credit_card" as const };
+  render(
+    <MemoryRouter>
+      <AccountBalances
+        accounts={[cash, legacyCard]}
+        statements={[cashDocument, document]}
+        transactions={[row]}
+        month="2026-09"
+        currency="GBP"
+      />
+    </MemoryRouter>,
+  );
+  const debt = screen.getAllByText("Card debt")[0].parentElement!;
+  expect(within(debt).getByText("£1,357.90")).toBeVisible();
+  expect(screen.getByText("Net position").parentElement).toHaveTextContent(
+    "£3,642.10",
+  );
+});

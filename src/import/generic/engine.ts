@@ -36,6 +36,7 @@ import { detectProfile } from "./profiles";
 import { identifyMetadata, type StatementMetadata } from "./metadata";
 import { BARCLAYCARD_COVERAGE_NOTICE } from "../../parsers/barclaycard-dates";
 import { identifyBarclaycardAnnualSummary } from "../../parsers/barclaycard-annual";
+import { isCreditCardType } from "../../domain/account-type";
 
 function pageFor(table: ReconstructedTable, columnId: string) {
   return (
@@ -649,11 +650,7 @@ function evaluate(
       Number(
         hasBalance &&
           table.columns.some((column) => column.inferredRole === "balance") &&
-          balanceSign ===
-            (metadata.accountType === "credit" ||
-            metadata.accountType === "credit_card"
-              ? -1
-              : 1),
+          balanceSign === (isCreditCardType(metadata.accountType) ? -1 : 1),
       ),
   };
 }

@@ -5,6 +5,7 @@ import { reconcileWithPolicy } from "../domain/reconcile";
 import { outsideStatementPeriod } from "./statement-period";
 import { statementMovements } from "./movements";
 import { BANK_ADAPTER_PAYMENT_NOTICE } from "./generic/legacy-comparison";
+import { isCreditCardType } from "../domain/account-type";
 
 /** Local, transient source facts. Neither the PDF nor this snapshot is persisted. */
 export interface BankAdapterSource {
@@ -99,8 +100,7 @@ function sourceCoverage(rows: TextRow[], statement: ParsedStatement) {
   let sawLedger = false;
   const card =
     statement.institution === "Barclays" &&
-    (statement.accountType === "credit" ||
-      statement.accountType === "credit_card");
+    isCreditCardType(statement.accountType);
   for (const page of [...new Set(rows.map((row) => row.page))]) {
     const pageRows = rows
       .filter((row) => row.page === page)
@@ -215,8 +215,7 @@ export function prepareBankAdapterReading(
       ? "amex"
       : source.institution === "Revolut"
         ? "revolut"
-        : source.accountType === "credit" ||
-            source.accountType === "credit_card"
+        : isCreditCardType(source.accountType)
           ? "barclaycard"
           : "barclays-current";
   const gross = printedMovements(rows, source.currency);

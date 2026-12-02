@@ -7,6 +7,7 @@ import { rememberCategory } from "./category-memory";
 import { auditedMutation } from "./audit";
 import { ensureMonthsOpen } from "./month-review";
 import { ensureRefundIntegrity } from "./accuracy";
+import { isCreditCardType } from "../domain/account-type";
 export async function editTransaction(
   tid: string,
   patch: Pick<
@@ -204,7 +205,7 @@ export async function linkTransfers(aId: string, bId: string) {
       const credit = a.amount > 0 ? a : b;
       const receiving = await db.accounts.get(credit.accountId);
       const kind =
-        receiving && ["credit", "credit_card"].includes(receiving.accountType)
+        receiving && isCreditCardType(receiving.accountType)
           ? "card_repayment"
           : "transfer";
       const link: TransferLink = {

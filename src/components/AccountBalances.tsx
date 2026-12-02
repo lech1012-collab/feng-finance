@@ -11,6 +11,7 @@ import {
 import { monthBounds, monthLabel } from "../domain/dates";
 import { money, safeSum } from "../domain/money";
 import { ImportButton } from "./ImportPicker";
+import { isCreditCardType } from "../domain/account-type";
 
 const dateLabel = (date: string) =>
   new Date(`${date}T12:00:00Z`)
@@ -74,10 +75,10 @@ export function AccountBalances({
   const allProven = items.length > 0 && covered === items.length;
   const complete = allProven && items.every((item) => item.current);
   const cashItems = items.filter(
-    (item) => item.account.accountType !== "credit",
+    (item) => !isCreditCardType(item.account.accountType),
   );
-  const cardItems = items.filter(
-    (item) => item.account.accountType === "credit",
+  const cardItems = items.filter((item) =>
+    isCreditCardType(item.account.accountType),
   );
   const cash =
     cashItems.length && cashItems.every((item) => item.proven)
@@ -272,7 +273,7 @@ export function AccountBalances({
                 <strong>
                   {item.balance !== undefined
                     ? money(
-                        item.account.accountType === "credit" &&
+                        isCreditCardType(item.account.accountType) &&
                           item.balance! < 0
                           ? -item.balance!
                           : item.balance!,
@@ -280,7 +281,7 @@ export function AccountBalances({
                       )
                     : "Unknown"}
                 </strong>
-                {item.account.accountType === "credit" &&
+                {isCreditCardType(item.account.accountType) &&
                   item.balance !== undefined && (
                     <small>
                       {item.balance! < 0 ? "Card debt" : "Card credit"}

@@ -46,6 +46,7 @@ import {
   StatementReviewWorkspace,
   type ReviewSection,
 } from "./StatementReviewWorkspace";
+import { isCreditCardType } from "../domain/account-type";
 
 export interface StatementReviewHandle {
   openQuestion: () => boolean;
@@ -309,7 +310,7 @@ export function ImportStatementReview({
           <span>
             {d ? (
               <>
-                {d.account.accountType === "credit"
+                {isCreditCardType(d.account.accountType)
                   ? "Credit card"
                   : d.account.accountType === "savings"
                     ? "Savings account"
@@ -627,7 +628,7 @@ export function ImportStatementReview({
                               misread amount.
                             </p>
                           )}
-                        {d.account.accountType === "credit" && (
+                        {isCreditCardType(d.account.accountType) && (
                           <p className="muted">
                             Credit card balances use a minus sign for money
                             owed.
@@ -1158,7 +1159,7 @@ export function ImportStatementReview({
                               setNewAccountCurrency(parsed.currency);
                               setNewAccountType(parsed.accountType);
                               setNewAccountName(
-                                parsed.accountType === "credit"
+                                isCreditCardType(parsed.accountType)
                                   ? "Credit card"
                                   : "Current account",
                               );
