@@ -20,6 +20,26 @@ const validDate = (value: string) => {
   }
 };
 
+/** The rows a statement's printed balances describe: imported ledger rows only.
+ * Split lines restate their parent and manual entries belong to no statement,
+ * so neither may count towards a statement's row total or balance arithmetic.
+ * Every balance, coverage and forecast check must use this one definition. */
+export function statementLedgerRows(transactions: Transaction[]) {
+  return ledgerTransactions(transactions).filter(
+    (row) => row.source !== "manual",
+  );
+}
+
+export function statementRowsById(transactions: Transaction[]) {
+  const grouped = new Map<string, Transaction[]>();
+  for (const row of statementLedgerRows(transactions)) {
+    const rows = grouped.get(row.statementId) ?? [];
+    rows.push(row);
+    grouped.set(row.statementId, rows);
+  }
+  return grouped;
+}
+
 export interface StatementBalanceEvidence {
   status: "reconciled" | "unverified" | "unavailable";
   asOfDate: string;
@@ -55,8 +75,8 @@ export function statementBalanceEvidence(
     return result("The statement has not reconciled.");
   if (!Number.isSafeInteger(statement.openingBalance))
     return result("No opening balance is available to check the closing sum.");
-  const rows = ledgerTransactions(transactions).filter(
-    (row) => row.statementId === statement.id && row.source !== "manual",
+  const rows = statementLedgerRows(transactions).filter(
+    (row) => row.statementId === statement.id,
   );
   if (
     rows.length !== statement.transactionCount ||
@@ -98,12 +118,7 @@ export function reconciledStatementBalances(
   transactions: Transaction[],
   today = new Date().toISOString().slice(0, 10),
 ) {
-  const grouped = new Map<string, Transaction[]>();
-  for (const row of transactions) {
-    const rows = grouped.get(row.statementId) ?? [];
-    rows.push(row);
-    grouped.set(row.statementId, rows);
-  }
+  const grouped = statementRowsById(transactions);
   return statements.filter(
     (statement) =>
       statementBalanceEvidence(

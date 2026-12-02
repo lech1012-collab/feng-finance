@@ -2,7 +2,7 @@ import { reconciliationTolerance } from "../domain/reconcile";
 import type { Account, Statement, Transaction } from "../domain/models";
 import { monthBounds, monthOffset } from "../domain/dates";
 import { safeSum } from "../domain/money";
-import { statementBalanceDate } from "./statement-balances";
+import { statementBalanceDate, statementRowsById } from "./statement-balances";
 export function accountSnapshot(
   account: Account,
   statements: Statement[],
@@ -201,13 +201,9 @@ export function datedBalanceHistory(
     startMonth.getUTCMonth(),
     Math.min(endDate.getUTCDate(), lastDay),
   );
-  const rows = new Map<string, Transaction[]>();
-  for (const t of transactions) {
-    if (!accountIds.has(t.accountId) || t.currency !== currency) continue;
-    const existing = rows.get(t.statementId) ?? [];
-    existing.push(t);
-    rows.set(t.statementId, existing);
-  }
+  // Rows are checked against their own statement below, so grouping does not
+  // pre-filter by account or currency: a misassigned row must fail the check.
+  const rows = statementRowsById(transactions);
   const values = new Map<string, Map<number, number | null>>();
   // Transient chart provenance: a printed closing observation alone cannot
   // establish the intervening daily path, even beside another closing date.

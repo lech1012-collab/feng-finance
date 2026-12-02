@@ -5,6 +5,7 @@ import { safeSum } from "../domain/money";
 import { completeMonth } from "./category";
 import { monthlySeries } from "./calculations";
 import { ledgerTransactions } from "./effective-transactions";
+import { statementRowsById } from "./statement-balances";
 
 export type CoverageStatus = "Complete" | "Partial" | "Unverified" | "No data";
 export interface MonthCoverage {
@@ -27,12 +28,7 @@ export function verifiedStatements(
   transactions: Transaction[],
   today = new Date().toISOString().slice(0, 10),
 ) {
-  const grouped = new Map<string, Transaction[]>();
-  for (const transaction of ledgerTransactions(transactions)) {
-    const rows = grouped.get(transaction.statementId) ?? [];
-    rows.push(transaction);
-    grouped.set(transaction.statementId, rows);
-  }
+  const grouped = statementRowsById(transactions);
   return statements.filter((statement) => {
     const rows = grouped.get(statement.id) ?? [];
     return (
