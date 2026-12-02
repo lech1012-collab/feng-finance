@@ -14,8 +14,9 @@
   font-weight: 450;
 }
 .figure-approximate {
-  font-size: 0.78em;
-  margin-inline-end: 0.08em;
+  /* Large enough to stay recognisable as "≈" beside a sign, never a dash. */
+  font-size: 0.9em;
+  margin-inline: 0.04em 0.1em;
 }
 .figure-partial {
   font-size: 0.7em;
