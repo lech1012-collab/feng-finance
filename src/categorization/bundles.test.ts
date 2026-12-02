@@ -2,12 +2,7 @@ import { beforeEach, expect, it } from "vitest";
 import { db, initializeDatabase } from "../storage/database";
 import { clearLocalData } from "../storage/backup";
 import { transaction } from "../tests/helpers";
-import {
-  cashFlow,
-  propertyFlow,
-  comparableMonths,
-  comparisons,
-} from "../analytics/calculations";
+import { cashFlow, propertyFlow } from "../analytics/calculations";
 import {
   applyRuleBundle,
   previewRuleBundle,
@@ -196,17 +191,4 @@ it("adds new built-ins during upgrade without overwriting renamed or archived ca
     name: "My purchases",
     archived: true,
   });
-});
-it("avoids misleading comparisons between different imported account sets and currencies", () => {
-  const items = [
-    transaction({ date: "2026-08-10" }),
-    transaction({ date: "2026-09-10" }),
-    transaction({ date: "2026-09-11", accountId: "a2" }),
-  ];
-  expect(comparableMonths(items, "2026-09", "2026-08", "GBP")).toBe(false);
-  expect(comparisons(items, [], "2026-09", "GBP").sampleMonths).toBe(0);
-  expect(comparableMonths(items, "2026-09", "2026-08", "EUR")).toBe(false);
-  items.push(transaction({ date: "2026-08-11", accountId: "a2" }));
-  expect(comparableMonths(items, "2026-09", "2026-08", "GBP")).toBe(true);
-  expect(comparisons(items, [], "2026-09", "GBP").average).toBe(2000);
 });

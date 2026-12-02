@@ -120,34 +120,6 @@ export function balanceOverview(
     comparisons,
   };
 }
-export function balanceHistory(
-  accounts: Account[],
-  statements: Statement[],
-  month: string,
-  currency: string,
-  count = 12,
-) {
-  const scoped = accounts.filter((a) => a.currency === currency);
-  return Array.from({ length: count }, (_, i) => {
-    const m = monthOffset(month, i - count + 1);
-    const snapshots = scoped.map((a) => accountSnapshot(a, statements, m));
-    return {
-      month: m,
-      label: new Date(`${m}-01T12:00:00Z`).toLocaleDateString("en-GB", {
-        month: "short",
-        timeZone: "UTC",
-      }),
-      total:
-        snapshots.length && snapshots.every((s) => s.reliable)
-          ? safeSum(snapshots.map((s) => s.balance!))
-          : null,
-      balances: Object.fromEntries(
-        snapshots.map((s, i) => [`account${i}`, s.reliable ? s.balance : null]),
-      ) as Record<string, number | null>,
-    };
-  });
-}
-
 const dayMilliseconds = 86_400_000;
 const dateStamp = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const dateString = (stamp: number) =>
