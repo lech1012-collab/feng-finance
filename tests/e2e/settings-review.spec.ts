@@ -323,9 +323,7 @@ test("Erasing every record requires ERASE and a downloaded backup can restore it
     exact: true,
   });
   await preview
-    .getByLabel(
-      "Replace the existing data in my demo workspace.",
-    )
+    .getByLabel("Replace the existing data in my demo workspace.")
     .check();
   await preview
     .getByRole("button", { name: "Replace data with backup", exact: true })

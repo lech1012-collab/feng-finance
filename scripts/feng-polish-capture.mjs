@@ -441,11 +441,16 @@ async function closeSheet(page) {
   await page.waitForTimeout(100);
 }
 async function discardReview(page) {
-  const discard = page.getByRole("button", { name: "Discard review", exact: true });
+  const discard = page.getByRole("button", {
+    name: "Discard review",
+    exact: true,
+  });
   if (!(await discard.isVisible())) return;
   await discard.click();
-  await page.getByRole("dialog", { name: "Discard this review?" })
-    .getByRole("button", { name: "Discard review", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Discard this review?" })
+    .getByRole("button", { name: "Discard review", exact: true })
+    .click();
   await expect(discard).toHaveCount(0);
 }
 async function select(page, names) {
@@ -469,14 +474,20 @@ async function card(page, name, { diagnostics = false } = {}) {
   });
   await expect(c).toHaveCount(1);
   if (!(await c.isVisible()))
-    await page.getByRole("button", { name: /^All statements \(\d+\)$/ }).click();
+    await page
+      .getByRole("button", { name: /^All statements \(\d+\)$/ })
+      .click();
   if (!(await c.evaluate((e) => e.open)))
     await c.locator(":scope > summary").click();
   if (diagnostics) {
     await c.locator(".import-statement-details > summary").click();
     const overview = page.getByRole("dialog", { name: "Statement overview" });
-    await overview.getByText("Source and technical tools", { exact: true }).click();
-    await overview.getByRole("button", { name: "Open diagnostic tools" }).click();
+    await overview
+      .getByText("Source and technical tools", { exact: true })
+      .click();
+    await overview
+      .getByRole("button", { name: "Open diagnostic tools" })
+      .click();
   }
   const figures = c.locator(".import-statement-figures");
   if ((await figures.count()) && !(await figures.evaluate((node) => node.open)))
@@ -1279,7 +1290,9 @@ async function importStates(setup) {
     );
     await closeSheet(page);
     await select(page, ["known-bank-barclays-malformed"]);
-    const bad = await card(page, "known-bank-barclays-malformed", { diagnostics: true });
+    const bad = await card(page, "known-bank-barclays-malformed", {
+      diagnostics: true,
+    });
     await snap(
       page,
       "import-t11-mismatch",
@@ -1417,9 +1430,7 @@ async function backupStates(setup) {
       "Restore contents preview before acknowledgement",
     );
     await page
-      .getByLabel(
-        /Replace the existing data in my (personal|demo) workspace/,
-      )
+      .getByLabel(/Replace the existing data in my (personal|demo) workspace/)
       .check();
     await snap(
       page,
