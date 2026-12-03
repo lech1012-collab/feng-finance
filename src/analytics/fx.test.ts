@@ -96,6 +96,45 @@ describe("private exact currency conversion", () => {
       ])?.amount,
     ).toBe(50);
   });
+  it("uses the most recent rate: a manual rate never overrides a newer ECB rate", () => {
+    const manual = {
+      id: "manual",
+      date: "2024-01-02",
+      base: "USD",
+      quote: "GBP",
+      rate: "0.5",
+      source: "manual" as const,
+    };
+    const ecb = (date: string, quote: string, rate: string) => ({
+      id: `ecb:${date}:${quote}`,
+      date,
+      base: "EUR",
+      quote,
+      rate,
+      source: "ecb" as const,
+    });
+    const rates = [
+      manual,
+      ecb("2026-10-15", "USD", "1.25"),
+      ecb("2026-10-15", "GBP", "0.85"),
+    ];
+    // $100.00 × (0.85 / 1.25) = £68.00 from the newer official cross rate.
+    expect(
+      convertMinor(10000, "USD", "GBP", "2026-10-16", rates),
+    ).toMatchObject({ amount: 6800, date: "2026-10-15", source: "ecb" });
+    // Before any official rate exists, the manual rate still applies.
+    expect(
+      convertMinor(10000, "USD", "GBP", "2024-06-01", rates),
+    ).toMatchObject({ amount: 5000, date: "2024-01-02", source: "manual" });
+    // A manual rate entered on or after the newest official rate wins.
+    const sameDay = [
+      ...rates,
+      { ...manual, id: "m2", date: "2026-10-15", rate: "0.7" },
+    ];
+    expect(
+      convertMinor(10000, "USD", "GBP", "2026-10-16", sameDay),
+    ).toMatchObject({ amount: 7000, source: "manual" });
+  });
   it("counts weekends without treating them as working days", () =>
     expect(workingDayAge("2026-09-04", "2026-09-08")).toBe(2));
   it("requests only the fixed public table, without cookies, body or identifiers", async () => {

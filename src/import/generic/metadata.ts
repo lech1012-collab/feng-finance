@@ -10,6 +10,7 @@ import type {
 } from "./types";
 import { reconstructFontRows } from "./table";
 import { DATE_PATTERN, readMoney } from "./tokens";
+import { isCreditCardType } from "../../domain/account-type";
 
 export interface StatementMetadata {
   institution: Institution;
@@ -36,8 +37,7 @@ export function identifyMetadata(
   const text = rows.map((row) => row.text).join("\n");
   const credit =
     options.profile?.accountTypeHint === "credit" ||
-    options.account?.accountType === "credit" ||
-    options.account?.accountType === "credit_card";
+    isCreditCardType(options.account?.accountType);
   const codeRows = rows.filter((row) =>
     /\bcurrency\b|\b(?:GBP|EUR|USD|CHF|AUD|CAD|NZD|HKD|SGD|JPY|KWD)\s+Statement\b|account statement|statement of account/i.test(
       row.text,

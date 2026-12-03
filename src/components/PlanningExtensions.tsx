@@ -79,6 +79,7 @@ import {
   StatusChip,
   WarningBox,
 } from "./UIPrimitives";
+import { isCreditCardType } from "../domain/account-type";
 
 function useFeedback(onUndo?: () => void | Promise<void>) {
   const [message, setMessage] = useState(""),
@@ -1653,7 +1654,7 @@ export function DebtPanel({
   // Card minimums are estimates. A loan/mortgage needs the owner's actual payment.
   const includedRows = debtRows.filter(
     (d) =>
-      ["credit", "credit_card"].includes(d.account.accountType) ||
+      isCreditCardType(d.account.accountType) ||
       (d.account.minPaymentMinor ?? 0) > 0,
   );
   let result: ReturnType<typeof debtPayoff> | undefined,
@@ -1879,7 +1880,7 @@ export function DebtPanel({
                   {formatUkDate(d.sourceDate)}
                 </small>
               )}
-              {!["credit", "credit_card"].includes(d.account.accountType) &&
+              {!isCreditCardType(d.account.accountType) &&
                 (d.account.minPaymentMinor ?? 0) <= 0 && (
                   <p className="muted">
                     Not included · Enter the actual monthly payment to include
@@ -1976,9 +1977,7 @@ export function DebtPanel({
                             }
                           />
                           <small>
-                            {["credit", "credit_card"].includes(
-                              d.account.accountType,
-                            ) ? (
+                            {isCreditCardType(d.account.accountType) ? (
                               <>
                                 Empty: 1% plus interest, or{" "}
                                 {money(

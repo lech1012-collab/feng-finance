@@ -1,5 +1,5 @@
 import type { Account, Statement, Transaction } from "../domain/models";
-import { monthOffset } from "../domain/dates";
+import { localIsoDate, monthOffset } from "../domain/dates";
 import { normalizeMerchant } from "../domain/normalize";
 export const REMINDER_KEY = "reminders";
 export interface ReminderConfig {
@@ -15,7 +15,7 @@ export interface FinanceReminder {
   kind: "statement" | "bill";
 }
 export function localToday(now = new Date()) {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return localIsoDate(now);
 }
 export function readReminderConfig(value?: string): ReminderConfig {
   try {

@@ -10,7 +10,12 @@ import type {
   Transaction,
   ManualValuation,
 } from "../domain/models";
-import { monthBounds, monthOffset, parseDate } from "../domain/dates";
+import {
+  monthBounds,
+  monthOffset,
+  parseDate,
+  localIsoDate,
+} from "../domain/dates";
 import { currencyPrecision, money, safeSum } from "../domain/money";
 import { normalizeMerchant } from "../domain/normalize";
 import { detectSubscriptions, readReview } from "./subscriptions";
@@ -35,6 +40,7 @@ import {
 } from "./recurring-events";
 import { accountSnapshot } from "./balances";
 import { latestValuation } from "./net-worth";
+import { isCreditCardType } from "../domain/account-type";
 
 const stamp = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const addDays = (date: string, days: number) =>
@@ -580,7 +586,7 @@ export function debtPayoff(
   const missingPayment = debts.find(
     (d) =>
       d.accountType &&
-      !["credit", "credit_card"].includes(d.accountType) &&
+      !isCreditCardType(d.accountType) &&
       !(d.minimumMinor && d.minimumMinor > 0),
   );
   if (missingPayment)
@@ -677,9 +683,9 @@ export function paidInFullMonthly(
   account: Account,
   statements: Statement[],
   transactions: Transaction[],
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
-  if (!["credit", "credit_card"].includes(account.accountType)) return false;
+  if (!isCreditCardType(account.accountType)) return false;
   const docs = statements
     .filter(
       (s) => s.accountId === account.id && statementBalanceDate(s) <= today,
@@ -720,7 +726,7 @@ export function debtBalances(
   valuations: ManualValuation[],
   transactions: Transaction[],
   month: string,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const end = addDays(monthBounds(month)[1], -1),
     asOf = end < today ? end : today;

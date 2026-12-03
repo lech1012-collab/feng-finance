@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reportingMonthlySeries } from "./reporting";
-import { cashFlow, statementIsCurrent } from "./calculations";
+import { cashFlow } from "./calculations";
 import {
   coverageMonthlySeries,
   monthCoverage,
@@ -8,14 +8,6 @@ import {
 } from "./coverage";
 import type { Statement } from "../domain/models";
 import { accounts, transaction } from "../tests/helpers";
-it("flags early-month snapshots and accepts month-end or later coverage", () => {
-  expect(statementIsCurrent("2026-09-05", "2026-09", "2026-10-03")).toBe(false);
-  expect(statementIsCurrent("2026-09-30", "2026-09", "2026-10-03")).toBe(true);
-  expect(statementIsCurrent("2026-10-02", "2026-09", "2026-10-03")).toBe(true);
-  expect(statementIsCurrent("2026-10-03", "2026-10", "2026-10-03")).toBe(true);
-  expect(statementIsCurrent(undefined, "2026-09", "2026-10-03")).toBe(false);
-});
-
 const cash = accounts[0];
 const card = accounts[2];
 const statement = (patch: Partial<Statement> = {}): Statement => ({

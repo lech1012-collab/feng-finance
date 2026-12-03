@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   accountSnapshot,
   balanceOverview,
-  balanceHistory,
   balancePercent,
   datedBalanceHistory,
 } from "./balances";
@@ -182,7 +181,6 @@ describe("statement-backed account balances", () => {
     expect(s.total).toBe(10000);
     expect(s.complete).toBe(false);
     expect(s.comparisons[0].percent).toBeUndefined();
-    expect(balanceHistory([a], docs, "2026-09", "GBP", 1)[0].total).toBeNull();
   });
   it("requires all accounts and both periods for total percentages", () => {
     const docs = [

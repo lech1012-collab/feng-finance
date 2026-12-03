@@ -428,7 +428,11 @@ test("first-launch notice fits narrow iPhones and large text without hiding a ch
         ),
       )
       .toBe(true);
-    for (const name of ["Explore with demo data", "Import my statements", "Restore a backup"]) {
+    for (const name of [
+      "Explore with demo data",
+      "Import my statements",
+      "Restore a backup",
+    ]) {
       const choice = notice.getByRole("button", { name, exact: true });
       await choice.scrollIntoViewIfNeeded();
       await expect(choice).toBeInViewport();

@@ -2,6 +2,7 @@ import type { Account, Category } from "./models";
 import type { Transaction } from "./models";
 import { normalizeDescription } from "./normalize";
 import { formatUkDate, formatDateRange } from "./dates";
+import { isCreditCardType } from "./account-type";
 
 /** Display-only cleanup: originals remain searchable and available in details. */
 export function displayMerchant(
@@ -81,7 +82,7 @@ export function displayAccountName(
     account.institution === "Other"
   )
     return account.displayName;
-  if (["credit", "credit_card"].includes(account.accountType))
+  if (isCreditCardType(account.accountType))
     return account.institution === "Barclays"
       ? "Barclaycard"
       : account.institution === "American Express"

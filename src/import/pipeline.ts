@@ -59,6 +59,7 @@ import {
   type AnnualStatementSummary,
 } from "../parsers/barclaycard-annual";
 import { retainImportDiagnostics } from "../storage/import-diagnostics";
+import { isCreditCardType } from "../domain/account-type";
 function applyCategory(
   transaction: Transaction,
   rules: import("../domain/models").Rule[],
@@ -220,11 +221,9 @@ export async function prepareDraft(
         institution:
           selectedBank ?? selectedAccount?.institution ?? mapping?.institution,
         defaultCurrency: selectedAccount?.currency ?? mapping?.defaultCurrency,
-        accountType:
-          selectedAccount?.accountType === "credit" ||
-          selectedAccount?.accountType === "credit_card"
-            ? "credit"
-            : mapping?.accountType,
+        accountType: isCreditCardType(selectedAccount?.accountType)
+          ? "credit"
+          : mapping?.accountType,
         accountIdentifier:
           selectedAccount?.maskedAccountIdentifier ??
           mapping?.accountIdentifier,
@@ -266,9 +265,8 @@ export async function prepareDraft(
       !a.isDemo &&
       a.institution === parsed.institution &&
       a.currency === parsed.currency &&
-      (a.accountType === "credit" || a.accountType === "credit_card") ===
-        (parsed.accountType === "credit" ||
-          parsed.accountType === "credit_card") &&
+      isCreditCardType(a.accountType) ===
+        isCreditCardType(parsed.accountType) &&
       ((!parsed.accountIdentifier && !!extracted.format) ||
         a.maskedAccountIdentifier === parsed.accountIdentifier),
   );
@@ -300,8 +298,9 @@ export async function prepareDraft(
     existingAccounts[0] ?? {
       id: id(),
       institution: parsed.institution,
-      displayName:
-        parsed.accountType === "credit" ? "Credit card" : "Current account",
+      displayName: isCreditCardType(parsed.accountType)
+        ? "Credit card"
+        : "Current account",
       accountType: parsed.accountType,
       currency: parsed.currency,
       maskedAccountIdentifier: parsed.accountIdentifier!,
@@ -311,10 +310,8 @@ export async function prepareDraft(
   if (
     account.institution !== parsed.institution ||
     account.currency !== parsed.currency ||
-    (account.accountType === "credit" ||
-      account.accountType === "credit_card") !==
-      (parsed.accountType === "credit" ||
-        parsed.accountType === "credit_card") ||
+    isCreditCardType(account.accountType) !==
+      isCreditCardType(parsed.accountType) ||
     account.isDemo ||
     account.tracking === "manual"
   )
@@ -534,10 +531,8 @@ function matchesBankSource(draft: ImportDraft) {
     draft.statement.statementPeriodEnd !== source.periodEnd ||
     draft.statement.institution !== source.institution ||
     draft.account.institution !== source.institution ||
-    (draft.account.accountType === "credit" ||
-      draft.account.accountType === "credit_card") !==
-      (source.accountType === "credit" ||
-        source.accountType === "credit_card") ||
+    isCreditCardType(draft.account.accountType) !==
+      isCreditCardType(source.accountType) ||
     draft.account.currency !== source.currency ||
     (source.accountIdentifier !== undefined &&
       draft.account.maskedAccountIdentifier !== source.accountIdentifier) ||
@@ -865,7 +860,10 @@ export async function commitDraft(
       "layoutTemplates",
     ],
     async () => {
-      if (await currentLedger() !== "personal") throw new Error("Your workspace changed. Return to your personal workspace before importing.");
+      if ((await currentLedger()) !== "personal")
+        throw new Error(
+          "Your workspace changed. Return to your personal workspace before importing.",
+        );
       await ensureMonthsOpen(await importMonthGuardDates([draft]));
       const categories = await db.categories.toArray();
       for (const t of incoming) {
@@ -895,8 +893,8 @@ export async function commitDraft(
           (a) =>
             !a.isDemo &&
             a.currency === draft.account.currency &&
-            (a.accountType === "credit") ===
-              (draft.account.accountType === "credit") &&
+            isCreditCardType(a.accountType) ===
+              isCreditCardType(draft.account.accountType) &&
             a.maskedAccountIdentifier === draft.account.maskedAccountIdentifier,
         )
         .toArray();

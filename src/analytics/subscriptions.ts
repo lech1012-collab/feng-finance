@@ -1,7 +1,7 @@
 import type { Setting, Transaction } from "../domain/models";
 import { normalizeMerchant } from "../domain/normalize";
 import { currencyPrecision } from "../domain/money";
-import { parseDate } from "../domain/dates";
+import { parseDate, localIsoDate } from "../domain/dates";
 import { financialType } from "../domain/transaction-type";
 export type SubscriptionStatus =
   "review" | "keep" | "cancel" | "cancelled" | "ignore";
@@ -105,7 +105,7 @@ export function detectSubscriptions(
   transactions: Transaction[],
   settings: Setting[],
   currency: string,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ): Subscription[] {
   const groups = new Map<string, Transaction[]>();
   for (const t of transactions) {

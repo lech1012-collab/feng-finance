@@ -144,46 +144,83 @@ export function effectiveTransactions(
   });
 }
 
+const refundMerchant = (transaction: Transaction) =>
+  normalizeMerchant(
+    transaction.sourceMerchant ??
+      transaction.merchant ??
+      transaction.description,
+  );
+
+/** Index the ledger once so many credits can be checked in linear time.
+ * Each lookup returns exactly what refundCandidates() returns for that credit. */
+function refundCandidateFinder(transactions: Transaction[]) {
+  const allocated = new Map<string, number>();
+  const allocationsByRefund = new Map<
+    string,
+    NonNullable<Transaction["refundAllocations"]>
+  >();
+  const purchasesByMerchant = new Map<string, Transaction[]>();
+  for (const transaction of transactions) {
+    if (
+      transaction.kind === "refund" &&
+      transaction.refundAllocations?.length
+    ) {
+      allocationsByRefund.set(transaction.id, [
+        ...(allocationsByRefund.get(transaction.id) ?? []),
+        ...transaction.refundAllocations,
+      ]);
+      for (const allocation of transaction.refundAllocations)
+        allocated.set(
+          allocation.transactionId,
+          (allocated.get(allocation.transactionId) ?? 0) + allocation.amount,
+        );
+    }
+    if (
+      transaction.amount < 0 &&
+      !transaction.parentId &&
+      !transaction.isTransfer &&
+      !transaction.transferPairId
+    ) {
+      const key = refundMerchant(transaction);
+      const list = purchasesByMerchant.get(key) ?? [];
+      list.push(transaction);
+      purchasesByMerchant.set(key, list);
+    }
+  }
+  return (credit: Transaction): Transaction[] => {
+    if (credit.amount <= 0) return [];
+    const merchant = refundMerchant(credit);
+    if (!merchant) return [];
+    // The stored credit's own allocations never reduce what it may refund.
+    const own = new Map<string, number>();
+    for (const allocation of allocationsByRefund.get(credit.id) ?? [])
+      own.set(
+        allocation.transactionId,
+        (own.get(allocation.transactionId) ?? 0) + allocation.amount,
+      );
+    return (purchasesByMerchant.get(merchant) ?? [])
+      .filter((purchase) => {
+        const age =
+          (Date.parse(credit.date) - Date.parse(purchase.date)) / 86400000;
+        const already =
+          (allocated.get(purchase.id) ?? 0) - (own.get(purchase.id) ?? 0);
+        return (
+          purchase.currency === credit.currency &&
+          !!purchase.isDemo === !!credit.isDemo &&
+          age >= 0 &&
+          age <= 90 &&
+          -purchase.amount - already >= credit.amount
+        );
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  };
+}
+
 export function refundCandidates(
   credit: Transaction,
   transactions: Transaction[],
 ): Transaction[] {
-  if (credit.amount <= 0) return [];
-  const merchant = normalizeMerchant(
-    credit.sourceMerchant ?? credit.merchant ?? credit.description,
-  );
-  if (!merchant) return [];
-  const alreadyAllocated = new Map<string, number>();
-  for (const refund of transactions) {
-    if (refund.id === credit.id || refund.kind !== "refund") continue;
-    for (const allocation of refund.refundAllocations ?? [])
-      alreadyAllocated.set(
-        allocation.transactionId,
-        (alreadyAllocated.get(allocation.transactionId) ?? 0) +
-          allocation.amount,
-      );
-  }
-  return transactions
-    .filter((purchase) => {
-      const age =
-        (Date.parse(credit.date) - Date.parse(purchase.date)) / 86400000;
-      return (
-        purchase.amount < 0 &&
-        !purchase.parentId &&
-        !purchase.isTransfer &&
-        !purchase.transferPairId &&
-        purchase.currency === credit.currency &&
-        !!purchase.isDemo === !!credit.isDemo &&
-        age >= 0 &&
-        age <= 90 &&
-        normalizeMerchant(
-          purchase.sourceMerchant ?? purchase.merchant ?? purchase.description,
-        ) === merchant &&
-        -purchase.amount - (alreadyAllocated.get(purchase.id) ?? 0) >=
-          credit.amount
-      );
-    })
-    .sort((a, b) => b.date.localeCompare(a.date));
+  return refundCandidateFinder(transactions)(credit);
 }
 
 /** A potential refund must be reviewed, rather than automatically inflating
@@ -191,6 +228,9 @@ export function refundCandidates(
 export function markRefundCandidates(
   transactions: Transaction[],
 ): Transaction[] {
+  let finder: ReturnType<typeof refundCandidateFinder> | undefined;
+  const candidates = (credit: Transaction) =>
+    (finder ??= refundCandidateFinder(transactions))(credit);
   return transactions.map((transaction) =>
     transaction.amount > 0 &&
     !transaction.isReviewed &&
@@ -202,7 +242,7 @@ export function markRefundCandidates(
       /\b(?:REFUND|REIMBURSEMENT|REVERSAL|CREDIT NOTE)\b/i.test(
         transaction.description,
       ) ||
-      refundCandidates(transaction, transactions).length > 0)
+      candidates(transaction).length > 0)
       ? {
           ...transaction,
           kind: "refund",

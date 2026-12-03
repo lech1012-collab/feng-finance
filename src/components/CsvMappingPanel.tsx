@@ -6,6 +6,7 @@ import {
   type CsvMapping,
   type CsvTable,
 } from "../import/formats";
+import { isCreditCardType } from "../domain/account-type";
 
 export function CsvMappingPanel({
   table,
@@ -111,13 +112,11 @@ export function CsvMappingPanel({
                     : mapping),
                   institution: account.institution,
                   defaultCurrency: account.currency,
-                  accountType:
-                    account.accountType === "credit" ||
-                    account.accountType === "credit_card"
-                      ? "credit"
-                      : account.accountType === "savings"
-                        ? "savings"
-                        : "current",
+                  accountType: isCreditCardType(account.accountType)
+                    ? "credit"
+                    : account.accountType === "savings"
+                      ? "savings"
+                      : "current",
                 });
             }}
           >

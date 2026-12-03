@@ -1,10 +1,11 @@
 import { reconciliationTolerance } from "../domain/reconcile";
 import type { Account, Statement, Transaction } from "../domain/models";
-import { monthBounds } from "../domain/dates";
+import { monthBounds, localIsoDate } from "../domain/dates";
 import { safeSum } from "../domain/money";
 import { completeMonth } from "./category";
 import { monthlySeries } from "./calculations";
 import { ledgerTransactions } from "./effective-transactions";
+import { statementRowsById } from "./statement-balances";
 
 export type CoverageStatus = "Complete" | "Partial" | "Unverified" | "No data";
 export interface MonthCoverage {
@@ -25,14 +26,9 @@ export interface MonthCoverage {
 export function verifiedStatements(
   statements: Statement[],
   transactions: Transaction[],
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
-  const grouped = new Map<string, Transaction[]>();
-  for (const transaction of ledgerTransactions(transactions)) {
-    const rows = grouped.get(transaction.statementId) ?? [];
-    rows.push(transaction);
-    grouped.set(transaction.statementId, rows);
-  }
+  const grouped = statementRowsById(transactions);
   return statements.filter((statement) => {
     const rows = grouped.get(statement.id) ?? [];
     return (
@@ -65,7 +61,7 @@ export function monthCoverage(
   transactions: Transaction[],
   month: string,
   currency: string,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
   range?: [string, string],
 ): MonthCoverage {
   const scoped = accounts.filter(
@@ -183,7 +179,7 @@ export function coverageMonthlySeries(
   end: string,
   count: number,
   currency: string,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   // Partial months use the same observed rows as the headline metrics. Their
   // incomplete/unverified coverage is explicit; silently plotting only the

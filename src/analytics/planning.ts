@@ -21,6 +21,7 @@ import {
   ledgerTransactions,
 } from "./effective-transactions";
 import { inReportingPeriod, reportingPeriod } from "../domain/period";
+import { statementRowsById } from "./statement-balances";
 import { confirmedPaymentEvents, recurringMatches } from "./recurring-events";
 
 export const budgetKey = (currency: string, category: string) =>
@@ -48,12 +49,7 @@ function verifiedDocuments(
   statements: Statement[],
   today: string,
 ) {
-  const grouped = new Map<string, Transaction[]>();
-  for (const t of ledgerTransactions(transactions)) {
-    const rows = grouped.get(t.statementId) ?? [];
-    rows.push(t);
-    grouped.set(t.statementId, rows);
-  }
+  const grouped = statementRowsById(transactions);
   return statements.filter((s) => {
     const rows = grouped.get(s.id) ?? [];
     return (
