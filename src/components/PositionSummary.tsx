@@ -355,7 +355,12 @@ function PositionSnapshot({
         {metrics[primary]}
         {primary !== "cash" && metrics.cash}
         {primary !== "debt" && metrics.debt}
-        {primary !== "worth" && metrics.worth}
+        {/* An unavailable net worth is only shown when nothing else can be;
+            the card's help explains why it is withheld. */}
+        {primary !== "worth" &&
+          total !== undefined &&
+          complete &&
+          metrics.worth}
       </div>
       {comparable && (
         <p className="balance-change">

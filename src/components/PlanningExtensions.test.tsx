@@ -304,8 +304,8 @@ it("keeps the historical month and marks complete statements with an unresolved 
       <Planning currency="GBP" month="2026-09" setMonth={() => {}} />
     </MemoryRouter>,
   );
-  expect(await screen.findByText(/Cash-flow coverage · Partial/)).toBeVisible();
-  expect(screen.getByText(/Statement coverage · Complete/)).toBeVisible();
+  expect(await screen.findByText(/Partly covered/)).toBeVisible();
+  expect(screen.getByText(/statements complete/)).toBeVisible();
   expect(
     screen.getByRole("link", { name: "1 transfer to confirm" }),
   ).toHaveAttribute(
@@ -318,9 +318,7 @@ it("keeps the historical month and marks complete statements with an unresolved 
   fireEvent.click(screen.getByRole("tab", { name: "Calendar" }));
   expect(screen.getByLabelText("Selected month")).toHaveValue("2026-09");
   await db.transferProposals.update("pair", { status: "rejected" });
-  expect(
-    await screen.findByText(/Cash-flow coverage · Complete/),
-  ).toBeVisible();
+  expect(await screen.findByText(/Fully covered/)).toBeVisible();
   expect(
     screen.queryByRole("link", { name: "1 transfer to confirm" }),
   ).not.toBeInTheDocument();

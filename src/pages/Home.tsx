@@ -66,6 +66,37 @@ export default function Home({
   const location = useLocation();
   const [share, setShare] = useState("spending");
   const [balancePeriod, setBalancePeriod] = useState(1);
+  const [trend, setTrend] = useState<"balance" | "flow">(() => {
+    try {
+      return localStorage.getItem("feng-home-trend") === "flow"
+        ? "flow"
+        : "balance";
+    } catch {
+      return "balance";
+    }
+  });
+  const chooseTrend = (next: "balance" | "flow") => {
+    setTrend(next);
+    try {
+      localStorage.setItem("feng-home-trend", next);
+    } catch {
+      /* The choice is a convenience; it does not need to persist. */
+    }
+  };
+  // One "Trends" slot: balance history and monthly cash flow share a card
+  // instead of repeating the figures above them in two long cards.
+  const trendSwitch = (
+    <SegmentedControl
+      className="home-trend-switch"
+      label="Trend to show"
+      value={trend}
+      options={[
+        { value: "balance", label: "Balance" },
+        { value: "flow", label: "Cash flow" },
+      ]}
+      onChange={chooseTrend}
+    />
+  );
   const [setupNotice, setSetupNotice] = useState<{
     message: string;
     changeId: string;
@@ -1031,42 +1062,46 @@ export default function Home({
           ))}
         </section>
       )}
-      <section className="card flow-card">
-        <div className="section-heading">
-          <h2>Cash flow</h2>
-          <span className="muted">6 months</span>
-        </div>
-        <CashChart
-          showValues={false}
-          data={reportingMonthlySeries(
-            data.transactions,
-            data.accounts,
-            data.statements,
-            month,
-            6,
-            currency,
-            data.rates,
-            data.settings,
-            data.proposals,
-            today,
-          )}
+      {trend === "flow" ? (
+        <section className="card flow-card">
+          {trendSwitch}
+          <div className="section-heading">
+            <h2>Cash flow</h2>
+            <span className="muted">6 months</span>
+          </div>
+          <CashChart
+            showValues={false}
+            data={reportingMonthlySeries(
+              data.transactions,
+              data.accounts,
+              data.statements,
+              month,
+              6,
+              currency,
+              data.rates,
+              data.settings,
+              data.proposals,
+              today,
+            )}
+            currency={currency}
+          />
+        </section>
+      ) : (
+        <PositionSummary
+          historyOnly
+          switcher={trendSwitch}
+          transactions={data.transactions}
+          period={balancePeriod}
+          onPeriodChange={setBalancePeriod}
+          accounts={data.accounts}
+          statements={data.statements}
+          valuations={data.valuations}
+          rates={data.rates}
+          pots={data.pots}
+          month={month}
           currency={currency}
         />
-      </section>
-
-      <PositionSummary
-        historyOnly
-        transactions={data.transactions}
-        period={balancePeriod}
-        onPeriodChange={setBalancePeriod}
-        accounts={data.accounts}
-        statements={data.statements}
-        valuations={data.valuations}
-        rates={data.rates}
-        pots={data.pots}
-        month={month}
-        currency={currency}
-      />
+      )}
 
       <section className="card data-health">
         <div className="section-heading">

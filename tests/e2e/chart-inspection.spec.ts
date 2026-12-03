@@ -86,6 +86,10 @@ test("cash flow scrubbing leaves a visible marker and fixed readings without obs
   context,
 }) => {
   await seed(page);
+  await page
+    .getByRole("group", { name: "Trend to show" })
+    .getByRole("button", { name: "Cash flow", exact: true })
+    .click();
   const chart = page.locator(".flow-card");
   const inspector = chart.getByRole("slider", { name: "Inspect cash flow" });
   const readout = chart.getByRole("group", {

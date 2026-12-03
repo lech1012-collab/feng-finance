@@ -72,9 +72,8 @@ it("shows dated card debt but leaves cash and net position unavailable when no c
   expect(screen.getByRole("link", { name: /Cash/ })).toHaveTextContent(
     "Not imported",
   );
-  expect(screen.getByText("Net worth").closest("div")).toHaveTextContent(
-    "Unavailable",
-  );
+  // Net worth is withheld rather than shown as a large "Unavailable".
+  expect(screen.queryByText("Net worth")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "1 account ›" })).toHaveAttribute(
     "href",
     "/accounts",

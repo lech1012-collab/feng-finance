@@ -207,3 +207,8 @@
   border-bottom: 0;
   padding-bottom: 0;
 }
+
+/* Home trends: one card that switches between balance and cash flow. */
+.app .home-trend-switch {
+  margin-bottom: 16px;
+}

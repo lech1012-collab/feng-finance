@@ -132,7 +132,8 @@ test("Barclaycard issue-date balance is debt, persists, and never becomes a Sept
     "£109.68",
   );
   await expect(positionMetric(page, "Cash")).toContainText("Not imported");
-  await expect(positionMetric(page, "Net worth")).toContainText("Unavailable");
+  // Withheld net worth is explained in the card's help, not shown as a figure.
+  await expect(positionMetric(page, "Net worth")).toHaveCount(0);
   await page.goto("/#/accounts");
   const cardAccount = page
     .locator(".account-overview-row")
@@ -346,9 +347,7 @@ test("a missing stored card row retains the reported balance but removes verifie
   await expect(positionMetric(page, "Card debt").locator("strong")).toHaveText(
     "Unknown",
   );
-  await expect(positionMetric(page, "Net worth").locator("strong")).toHaveText(
-    "Unavailable",
-  );
+  await expect(positionMetric(page, "Net worth")).toHaveCount(0);
   await page.goto("/#/accounts");
   const reportedCard = page
     .locator(".account-overview-row")

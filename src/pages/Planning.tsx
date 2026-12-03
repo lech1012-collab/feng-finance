@@ -32,7 +32,7 @@ import { money, currencyPrecision } from "../domain/money";
 import { MonthPicker } from "../components/common";
 import { ImportButton } from "../components/ImportPicker";
 import { monthOffset, formatDateRange, formatUkDate } from "../domain/dates";
-import { verifiedStatements } from "../analytics/coverage";
+import { verifiedStatements, type CoverageStatus } from "../analytics/coverage";
 import { reportingCoverage } from "../analytics/reporting";
 import { shiftDate } from "../analytics/analysis-period";
 import { SegmentedControl } from "../components/UIPrimitives";
@@ -41,6 +41,22 @@ import { ContextHelp } from "../components/ContextHelp";
 
 const horizons = [30, 60, 90] as const;
 
+/** Plain-language coverage for the period line; the help sheet keeps the detail. */
+function coverageLabel(status: CoverageStatus, short = false) {
+  if (short)
+    return {
+      Complete: "complete",
+      Partial: "partly imported",
+      Unverified: "not yet verified",
+      "No data": "not imported",
+    }[status];
+  return {
+    Complete: "Fully covered",
+    Partial: "Partly covered",
+    Unverified: "Not yet verified",
+    "No data": "No statements yet",
+  }[status];
+}
 export default function Planning({
   month,
   setMonth,
@@ -214,10 +230,10 @@ export default function Planning({
         <div className="planning-period-row">
           <MonthPicker month={month} onChange={setMonth} />
           <p className="coverage-note">
-            {reportingPeriodLabel(month, data.settings, data.transactions)} ·
-            Cash-flow coverage · {coverage.status}
+            {reportingPeriodLabel(month, data.settings, data.transactions)} ·{" "}
+            {coverageLabel(coverage.status)}
             {coverage.statementStatus !== coverage.status &&
-              ` · Statement coverage · ${coverage.statementStatus}`}
+              ` · statements ${coverageLabel(coverage.statementStatus, true)}`}
             {coverage.pendingTransfers > 0 && (
               <>
                 {" "}

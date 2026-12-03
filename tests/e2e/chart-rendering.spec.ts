@@ -44,6 +44,10 @@ test("cash charts paint spending below zero and retain real gaps across mobile a
   await page.clock.setFixedTime(new Date("2026-10-07T12:00:00Z"));
   await loadDemoUi(page);
   await page.goto("/#/");
+  await page
+    .getByRole("group", { name: "Trend to show" })
+    .getByRole("button", { name: "Cash flow", exact: true })
+    .click();
   await expectSignedBars(page.locator(".flow-card"));
   await page.goto("/#/analysis");
   await selectPeriod(page, "12");

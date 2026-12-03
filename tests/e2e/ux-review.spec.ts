@@ -126,9 +126,8 @@ test("UX trust: partial card imports show debt, unknown cash/income and no inven
   await expect(
     position.locator("a").filter({ hasText: /^Card debt/ }),
   ).not.toContainText("−£");
-  await expect(position.locator(".position-net-worth")).toContainText(
-    "Unavailable",
-  );
+  // No invented net worth: it is withheld instead of shown as "Unavailable".
+  await expect(position.locator(".position-net-worth")).toHaveCount(0);
   await expect(
     page.locator('.position-summary a[href="#/accounts"]'),
   ).toHaveCount(1);
@@ -229,6 +228,10 @@ test("UX trust: missing months are accessible gaps instead of zero-valued cash f
   page,
 }) => {
   await seedPartialAccounts(page);
+  await page
+    .getByRole("group", { name: "Trend to show" })
+    .getByRole("button", { name: "Cash flow", exact: true })
+    .click();
   const homeFlow = page.locator(".flow-card");
   const inspector = homeFlow.getByRole("slider", { name: "Inspect cash flow" });
   await inspector.focus();

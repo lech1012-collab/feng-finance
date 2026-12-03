@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router-dom";
 import type {
   Account,
@@ -43,6 +50,8 @@ export interface BalanceTrendProps {
   currency: string;
   period: number;
   onPeriodChange: (period: number) => void;
+  /** Optional control shown above the card's heading (Home's trend switch). */
+  switcher?: ReactNode;
 }
 const dateLabel = (date: string, year = true) =>
   new Date(`${date}T12:00:00Z`)
@@ -323,6 +332,7 @@ export function BalanceTrend(props: BalanceTrendProps) {
   );
   return (
     <section className="card balance-trend" aria-labelledby={`${id}-title`}>
+      {props.switcher}
       <div className="section-heading">
         <div className="context-help-heading">
           <h2 id={`${id}-title`}>Balance trend</h2>
