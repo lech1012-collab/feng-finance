@@ -10,7 +10,10 @@ import { financialType } from "../domain/transaction-type";
 import { displayMerchant, displayAccountName } from "../domain/presentation";
 import { formatUkDate } from "../domain/dates";
 import { money } from "../domain/money";
-import { statementBalanceDate } from "./statement-balances";
+import {
+  statementBalanceDate,
+  statementLedgerRows,
+} from "./statement-balances";
 import {
   BROADBAND_OUT_OF_CONTRACT,
   EASY_ACCESS_RATE,
@@ -219,6 +222,8 @@ function energySuggestion(
   const energy = rows.filter((t) => t.date > from && billType(t) === "energy");
   const debits = energy.filter((t) => t.amount < 0);
   if (debits.length < 3) return;
+  // Only a bill that is still being paid is a cost worth cutting.
+  if (daysBetween(debits.at(-1)!.date, today) > 45) return;
   const months = monthsSpan(debits[0].date, debits.at(-1)!.date);
   // Too short a run says little about a year of gas and electricity.
   if (months < 3) return;
@@ -565,6 +570,53 @@ function latestBalance(
   return latest?.closingBalance;
 }
 
+/**
+ * The lowest the balance reached from `from` to `today`, rebuilt from each
+ * statement's opening balance and every ledger row on it, transfers included.
+ * Within a day, money out is applied before money in, so the floor is never
+ * overstated. Undefined when the statements leave any part of the window
+ * unaccounted for, because an untouched balance cannot then be shown.
+ */
+function lowestBalance(
+  own: Statement[],
+  transactions: Transaction[],
+  accountId: string,
+  from: string,
+  today: string,
+) {
+  if (!own.length || own[0].statementPeriodStart > from) return;
+  let covered = own[0].statementPeriodStart;
+  let floor = Infinity;
+  for (const statement of own) {
+    // A gap of more than a few days between statements is unknown history.
+    if (daysBetween(covered, statement.statementPeriodStart) > 3) return;
+    if (
+      statement.openingBalance === undefined ||
+      statement.closingBalance === undefined
+    )
+      return;
+    const rows = statementLedgerRows(
+      transactions.filter(
+        (t) => t.accountId === accountId && t.statementId === statement.id,
+      ),
+    ).sort((a, b) => a.date.localeCompare(b.date) || a.amount - b.amount);
+    let balance = statement.openingBalance;
+    if (statement.statementPeriodStart >= from)
+      floor = Math.min(floor, balance);
+    for (const row of rows) {
+      balance += row.amount;
+      if (row.date >= from) floor = Math.min(floor, balance);
+    }
+    // Rows must add up to the printed closing balance, or the history is incomplete.
+    if (balance !== statement.closingBalance) return;
+    floor = Math.min(floor, balance);
+    covered = statement.statementPeriodEnd;
+  }
+  // The latest statement must reach close to today.
+  if (daysBetween(covered, today) > 45) return;
+  return Number.isFinite(floor) ? floor : undefined;
+}
+
 /** The lowest a current account has been over the last three months: money
  * that sat there untouched and could have earned interest elsewhere. */
 function idleCashSuggestions(
@@ -579,37 +631,18 @@ function idleCashSuggestions(
   for (const account of accounts) {
     if (account.accountType !== "current" || account.currency !== "GBP")
       continue;
-    const own = statements.filter(
-      (s) =>
-        s.accountId === account.id &&
-        s.closingBalance !== undefined &&
-        statementBalanceDate(s) >= from &&
-        statementBalanceDate(s) <= today,
-    );
-    // Balances must reach back far enough to show money that stayed put.
-    if (
-      own.length < 2 ||
-      !own.some((s) => s.statementPeriodStart <= addDays(today, -60))
-    )
-      continue;
-    const points = [
-      ...own.map((s) => s.closingBalance!),
-      ...own
-        .filter(
-          (s) =>
-            s.openingBalance !== undefined && s.statementPeriodStart >= from,
-        )
-        .map((s) => s.openingBalance!),
-      ...rows
-        .filter(
-          (t) =>
-            t.accountId === account.id &&
-            t.date >= from &&
-            t.balanceAfterTransaction !== undefined,
-        )
-        .map((t) => t.balanceAfterTransaction!),
-    ];
-    const floor = Math.min(...points);
+    const own = statements
+      .filter(
+        (s) =>
+          s.accountId === account.id &&
+          s.statementPeriodEnd >= from &&
+          statementBalanceDate(s) <= today,
+      )
+      .sort((a, b) =>
+        a.statementPeriodStart.localeCompare(b.statementPeriodStart),
+      );
+    const floor = lowestBalance(own, rows, account.id, from, today);
+    if (floor === undefined) continue;
     const idle = floor - (floor % 10000);
     if (idle < 100000) continue;
     // An account that already pays interest is not idle money.
@@ -666,7 +699,14 @@ export function waysToSave({
     found.push(...insurance);
   }
   found.push(...chargeSuggestions(rows, accounts, statements, today));
-  found.push(...idleCashSuggestions(rows, accounts, statements, today));
+  found.push(
+    ...idleCashSuggestions(
+      transactions.filter((t) => t.currency === "GBP" && t.date <= today),
+      accounts,
+      statements,
+      today,
+    ),
+  );
   const dismissed = new Set(
     settings
       .filter((s) => s.key.startsWith(DISMISSED_PREFIX))

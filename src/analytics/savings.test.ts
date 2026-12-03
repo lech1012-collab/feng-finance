@@ -72,6 +72,35 @@ const run = (
   statements: Statement[] = [],
 ) => waysToSave({ transactions, accounts, statements, settings, today });
 
+const statement = (
+  start: string,
+  end: string,
+  opening: number,
+  closing: number,
+): Statement => ({
+  id: `s${start}`,
+  institution: "Barclays",
+  accountId: "current",
+  statementPeriodStart: start,
+  statementPeriodEnd: end,
+  openingBalance: opening,
+  closingBalance: closing,
+  currency: "GBP",
+  sourceFilename: "synthetic.pdf",
+  sourceFileHash: start,
+  importedAt: "2026-11-30T00:00:00.000Z",
+  parserVersion: "1",
+  extractionMethod: "embedded-text",
+  validationStatus: "reconciled",
+  transactionCount: 0,
+  warnings: [],
+});
+const statements = [
+  statement("2026-09-01", "2026-09-30", 900000, 820000),
+  statement("2026-10-01", "2026-10-31", 820000, 870000),
+  statement("2026-11-01", "2026-11-30", 870000, 910000),
+];
+
 describe("benchmarks", () => {
   it("reproduces Ofgem's published £2,166 typical bill for a medium home", () => {
     expect(Math.round(typicalEnergyYear("medium") / 100)).toBe(2167);
@@ -114,6 +143,11 @@ describe("ways to save", () => {
   it("stays quiet when energy is near typical, or there is too little history", () => {
     expect(run(monthly("OCTOPUS ENERGY", Array(12).fill(18000)))).toEqual([]);
     expect(run(monthly("OCTOPUS ENERGY", [40000, 40000]))).toEqual([]);
+  });
+  it("ignores energy payments that have stopped", () => {
+    expect(
+      run(monthly("BRITISH GAS", Array(4).fill(40000), "2026-06")),
+    ).toEqual([]);
   });
   it("counts supplier refunds against energy payments", () => {
     const bills = [
@@ -189,42 +223,84 @@ describe("ways to save", () => {
     expect(run([{ ...base, date: "2026-12-20" }])).toEqual([]);
   });
   it("finds cash that sat untouched in a current account", () => {
-    const statement = (
-      start: string,
-      end: string,
-      opening: number,
-      closing: number,
-    ): Statement => ({
-      id: `s${start}`,
-      institution: "Barclays",
-      accountId: "current",
-      statementPeriodStart: start,
-      statementPeriodEnd: end,
-      openingBalance: opening,
-      closingBalance: closing,
-      currency: "GBP",
-      sourceFilename: "synthetic.pdf",
-      sourceFileHash: start,
-      importedAt: "2026-11-30T00:00:00.000Z",
-      parserVersion: "1",
-      extractionMethod: "embedded-text",
-      validationStatus: "reconciled",
-      transactionCount: 0,
-      warnings: [],
-    });
-    const statements = [
-      statement("2026-09-01", "2026-09-30", 900000, 820000),
-      statement("2026-10-01", "2026-10-31", 820000, 870000),
-      statement("2026-11-01", "2026-11-30", 870000, 910000),
+    const ledger = [
+      row("2026-09-10", "WAITROSE", -80000, { statementId: "s2026-09-01" }),
+      row("2026-10-25", "SALARY", 50000, {
+        statementId: "s2026-10-01",
+        type: "income",
+      }),
+      row("2026-11-25", "SALARY", 40000, {
+        statementId: "s2026-11-01",
+        type: "income",
+      }),
     ];
-    const [idle] = run([], [], statements);
+    const [idle] = run(ledger, [], statements);
     expect(idle.kind).toBe("idle-cash");
     expect(idle.detail).toContain("£8,200");
     expect(idle.yearly).toBe(Math.round((820000 * 254) / 10000));
     // An account that already earns interest is left alone.
     expect(
-      run([row("2026-10-31", "CREDIT INTEREST", 1200)], [], statements),
+      run(
+        [
+          ...ledger,
+          row("2026-10-31", "CREDIT INTEREST", 1200, {
+            statementId: "s2026-10-01",
+            type: "income",
+          }),
+        ],
+        [],
+        statements.map((s) =>
+          s.id === "s2026-10-01"
+            ? { ...s, closingBalance: 871200 }
+            : s.id === "s2026-11-01"
+              ? { ...s, openingBalance: 871200, closingBalance: 911200 }
+              : s,
+        ),
+      ),
     ).toEqual([]);
+  });
+  it("sees a transfer that emptied the account between statement dates", () => {
+    const ledger = [
+      row("2026-09-10", "WAITROSE", -80000, { statementId: "s2026-09-01" }),
+      row("2026-10-05", "TRANSFER TO SAVINGS", -800000, {
+        statementId: "s2026-10-01",
+        isTransfer: true,
+        type: "transfer",
+      }),
+      row("2026-10-06", "TRANSFER FROM SAVINGS", 800000, {
+        statementId: "s2026-10-01",
+        isTransfer: true,
+        type: "transfer",
+      }),
+      row("2026-10-25", "SALARY", 50000, {
+        statementId: "s2026-10-01",
+        type: "income",
+      }),
+      row("2026-11-25", "SALARY", 40000, {
+        statementId: "s2026-11-01",
+        type: "income",
+      }),
+    ];
+    expect(run(ledger, [], statements)).toEqual([]);
+  });
+  it("makes no spare-cash claim when the balance history is incomplete", () => {
+    const ledger = [
+      row("2026-09-10", "WAITROSE", -80000, { statementId: "s2026-09-01" }),
+      row("2026-11-25", "SALARY", 40000, {
+        statementId: "s2026-11-01",
+        type: "income",
+      }),
+    ];
+    // October's statement is missing, so its lowest point is unknown.
+    expect(
+      run(
+        ledger,
+        [],
+        statements.filter((s) => s.id !== "s2026-10-01"),
+      ),
+    ).toEqual([]);
+    // October's rows don't add up to its printed closing balance.
+    expect(run(ledger, [], statements)).toEqual([]);
   });
   it("remembers 'Not for me' and sorts by the biggest yearly saving", () => {
     const transactions = [
