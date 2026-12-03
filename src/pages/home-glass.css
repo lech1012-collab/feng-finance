@@ -462,3 +462,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Seasonal year-in-review card: one action and a quiet dismiss. */
+.app .home-year-review p {
+  margin-block: 4px 12px;
+}
+.app .home-year-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.app .home-year-review-actions .link-button {
+  min-height: 44px;
+}

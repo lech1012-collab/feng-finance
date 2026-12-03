@@ -861,6 +861,7 @@ export default function Analysis({
       {!property && (
         <section className="card more-analysis">
           <h2>More analysis</h2>
+          <Link to="/year-review">Year in review ›</Link>
           <Link to="/analysis?view=reports">Reports ›</Link>
           <Link to="/subscriptions">Subscriptions and bills ›</Link>
           <Link to="/analysis?view=trips">Trips and projects ›</Link>

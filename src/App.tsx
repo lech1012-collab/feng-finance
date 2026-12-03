@@ -100,6 +100,7 @@ const Analysis = lazy(() => import("./pages/Analysis"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Import = lazy(() => import("./pages/Import"));
 const Planning = lazy(() => import("./pages/Planning"));
+const YearReview = lazy(() => import("./pages/YearReview"));
 // The main landmark is present while a lazy screen loads.
 const navigationTitles: Record<string, string> = {
   "/": "Home",
@@ -962,6 +963,10 @@ function Shell() {
                     <Route
                       path="/subscriptions"
                       element={<Subscriptions currency={currency} />}
+                    />
+                    <Route
+                      path="/year-review"
+                      element={<YearReview currency={currency} />}
                     />
                     <Route
                       path="/categories/:id"

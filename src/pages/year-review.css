@@ -1,0 +1,41 @@
+.year-review-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-block: 8px 4px;
+}
+.year-review-controls select {
+  min-height: 44px;
+}
+.year-review-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 16px;
+}
+.year-review-totals > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.year-review-totals small,
+.year-review-facts small {
+  display: block;
+  color: var(--muted);
+}
+.year-review-totals strong {
+  display: block;
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.year-review-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+}
+.year-review-facts > div {
+  display: grid;
+  gap: 2px;
+}
+.year-review-facts strong {
+  font-size: 1.25rem;
+}

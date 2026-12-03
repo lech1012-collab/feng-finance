@@ -37,6 +37,7 @@ import { reportingPlanningForecast } from "../analytics/reporting-forecast";
 import { potsOverview } from "../analytics/planning-v2";
 import { deeperInsights } from "../analytics/deeper";
 import { localToday } from "../analytics/reminders";
+import { seasonalYearReview } from "../analytics/year-review";
 import { detectSubscriptions } from "../analytics/subscriptions";
 import { money } from "../domain/money";
 import { accountSnapshot } from "../analytics/balances";
@@ -65,6 +66,19 @@ export default function Home({
 }) {
   const location = useLocation();
   const [share, setShare] = useState("spending");
+  const [yearCardHidden, setYearCardHidden] = useState(() => {
+    const period = seasonalYearReview(localToday());
+    if (!period) return true;
+    try {
+      return (
+        localStorage.getItem(
+          `feng.yearReviewDismissed.${period.basis}-${period.year}`,
+        ) === "1"
+      );
+    } catch {
+      return false;
+    }
+  });
   const [balancePeriod, setBalancePeriod] = useState(1);
   const [trend, setTrend] = useState<"balance" | "flow">(() => {
     try {
@@ -808,6 +822,58 @@ export default function Home({
           </Link>
         </section>
       )}
+      {(() => {
+        const period = seasonalYearReview(today);
+        if (
+          yearCardHidden ||
+          !period ||
+          !data.transactions.some(
+            (t) => t.date >= period.from && t.date < period.to,
+          )
+        )
+          return null;
+        const inProgress = today < period.to && period.basis === "calendar";
+        return (
+          <section className="card home-year-review">
+            <div className="section-heading">
+              <h2>
+                {period.basis === "tax"
+                  ? `Your ${period.label}`
+                  : `Your ${period.label}${inProgress ? " so far" : " in review"}`}
+              </h2>
+            </div>
+            <p className="muted">
+              What came in, what went out, where it went and what your
+              subscriptions cost.
+            </p>
+            <div className="home-year-review-actions">
+              <Link
+                className="button"
+                to={`/year-review?basis=${period.basis}&year=${period.year}`}
+              >
+                See your year
+              </Link>
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem(
+                      `feng.yearReviewDismissed.${period.basis}-${period.year}`,
+                      "1",
+                    );
+                  } catch {
+                    // Hiding is a convenience; it still hides for this visit.
+                  }
+                  setYearCardHidden(true);
+                }}
+              >
+                Not now
+              </button>
+            </div>
+          </section>
+        );
+      })()}
       {forecast.upcoming.length > 0 && (
         <section className="card home-coming-up">
           <div className="section-heading">
