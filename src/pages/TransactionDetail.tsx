@@ -101,7 +101,7 @@ export default function TransactionDetail() {
       <p>
         Transaction not found.{" "}
         <Link className="back-link" to="/transactions">
-          ‹ Transactions
+          <span aria-hidden="true">‹ </span>Transactions
         </Link>
       </p>
     );
@@ -219,7 +219,8 @@ function Editor({
   return (
     <>
       <Link className="back-link" to={back.to} state={backState}>
-        ‹ {back.label}
+        <span aria-hidden="true">‹ </span>
+        {back.label}
       </Link>
       <section className="card detail-card">
         <p className="eyebrow">

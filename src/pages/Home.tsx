@@ -52,6 +52,7 @@ import {
   reportingMonthlySeries,
 } from "../analytics/reporting";
 import { reportingPeriod, reportingPeriodLabel } from "../domain/period";
+import { QualifiedFigure } from "../components/QualifiedFigure";
 
 export default function Home({
   month,
@@ -65,6 +66,37 @@ export default function Home({
   const location = useLocation();
   const [share, setShare] = useState("spending");
   const [balancePeriod, setBalancePeriod] = useState(1);
+  const [trend, setTrend] = useState<"balance" | "flow">(() => {
+    try {
+      return localStorage.getItem("feng-home-trend") === "flow"
+        ? "flow"
+        : "balance";
+    } catch {
+      return "balance";
+    }
+  });
+  const chooseTrend = (next: "balance" | "flow") => {
+    setTrend(next);
+    try {
+      localStorage.setItem("feng-home-trend", next);
+    } catch {
+      /* The choice is a convenience; it does not need to persist. */
+    }
+  };
+  // One "Trends" slot: balance history and monthly cash flow share a card
+  // instead of repeating the figures above them in two long cards.
+  const trendSwitch = (
+    <SegmentedControl
+      className="home-trend-switch"
+      label="Trend to show"
+      value={trend}
+      options={[
+        { value: "balance", label: "Balance" },
+        { value: "flow", label: "Cash flow" },
+      ]}
+      onChange={chooseTrend}
+    />
+  );
   const [setupNotice, setSetupNotice] = useState<{
     message: string;
     changeId: string;
@@ -588,11 +620,19 @@ export default function Home({
                   : "metric-unavailable"
               }
             >
-              {coverage.hasIncomeSource && coverage.hasData
-                ? coverage.missingRates
-                  ? "n/a"
-                  : `${money(flow.net, currency, true, projection.converted)}${coverage.complete ? "" : "*"}`
-                : "n/a"}
+              {coverage.hasIncomeSource && coverage.hasData ? (
+                coverage.missingRates ? (
+                  "n/a"
+                ) : (
+                  <QualifiedFigure
+                    amount={money(flow.net, currency, true)}
+                    approximate={!!projection.converted}
+                    partial={!coverage.complete}
+                  />
+                )
+              ) : (
+                "n/a"
+              )}
             </strong>
           </Link>
           <Link to={flowHref("income")} className="month-income">
@@ -606,9 +646,15 @@ export default function Home({
                   coverage.missingRates ? "metric-unavailable" : undefined
                 }
               >
-                {coverage.missingRates
-                  ? "Rates needed"
-                  : `${projection.converted ? "≈ " : ""}${money(flow.income, currency)}${coverage.complete ? "" : "*"}`}
+                {coverage.missingRates ? (
+                  "Rates needed"
+                ) : (
+                  <QualifiedFigure
+                    amount={money(flow.income, currency)}
+                    approximate={!!projection.converted}
+                    partial={!coverage.complete}
+                  />
+                )}
               </strong>
             ) : (
               <strong className="metric-unavailable">
@@ -628,11 +674,19 @@ export default function Home({
                   : undefined
               }
             >
-              {coverage.hasData
-                ? coverage.missingRates
-                  ? "Rates needed"
-                  : `${projection.converted ? "≈ " : ""}${money(flow.expenses, currency)}${coverage.complete ? "" : "*"}`
-                : "Not imported"}
+              {coverage.hasData ? (
+                coverage.missingRates ? (
+                  "Rates needed"
+                ) : (
+                  <QualifiedFigure
+                    amount={money(flow.expenses, currency)}
+                    approximate={!!projection.converted}
+                    partial={!coverage.complete}
+                  />
+                )
+              ) : (
+                "Not imported"
+              )}
             </strong>
           </Link>
         </div>
@@ -754,6 +808,82 @@ export default function Home({
           </Link>
         </section>
       )}
+      {forecast.upcoming.length > 0 && (
+        <section className="card home-coming-up">
+          <div className="section-heading">
+            <div className="context-help-heading">
+              <h2>Coming up</h2>
+              <ContextHelp
+                title="Coming up explained"
+                label="Coming up explained"
+                tone={forecast.reason ? "warning" : "help"}
+              >
+                <p>Next 30 days · estimated from imported payment patterns.</p>
+                <p>
+                  {forecast.reason
+                    ? `Balance forecast unavailable: ${forecast.reason}`
+                    : `Forecast based on ${forecast.baselineMonths} complete imported month${forecast.baselineMonths === 1 ? "" : "s"} and verified balances across ${data.accounts.length} account${data.accounts.length === 1 ? "" : "s"}.`}
+                </p>
+                {forecast.converted && (
+                  <p>
+                    Future payments use cached exchange rates, which may change.
+                  </p>
+                )}
+              </ContextHelp>
+            </div>
+            <Link to="/planning?tab=forecast">View forecast</Link>
+          </div>
+          <p className="muted">Next 30 days · Estimated</p>
+          {forecast.reason && (
+            <p className="coverage-note">
+              Balance forecast unavailable · {forecastStatus}
+            </p>
+          )}
+          {forecast.upcoming.slice(0, 3).map((payment) => (
+            <Link
+              className="upcoming-row"
+              key={payment.id}
+              to={`/transactions?account=${payment.accountId}&allDates=1&search=${encodeURIComponent(payment.merchant)}`}
+            >
+              <span>
+                <strong>
+                  {displayMerchant({
+                    merchant: payment.merchant,
+                    description: payment.merchant,
+                  })}
+                </strong>
+                <small>
+                  Expected{" "}
+                  <time dateTime={payment.date} className="date-value">
+                    {displayDate(payment.date)}
+                  </time>{" "}
+                  · {payment.evidence} imported payments
+                </small>
+              </span>
+              <strong>
+                {payment.amount === undefined ? (
+                  <>
+                    Rate needed
+                    <small>
+                      {money(
+                        payment.originalAmount,
+                        payment.originalCurrency,
+                        true,
+                      )}
+                    </small>
+                  </>
+                ) : (
+                  <QualifiedFigure
+                    amount={money(payment.amount, currency, true)}
+                    approximate={!!forecast.converted}
+                  />
+                )}
+              </strong>
+            </Link>
+          ))}
+        </section>
+      )}
+
       <section className="card categories-card">
         <div className="section-heading">
           <h2>Where did my money go?</h2>
@@ -852,6 +982,47 @@ export default function Home({
         )}
       </section>
 
+      {(insight || categories.length > 0) && (
+        <section className="card home-insight">
+          <div className="section-heading">
+            <div className="context-help-heading">
+              <h2>Insight</h2>
+              <ContextHelp
+                title="Insights explained"
+                label="Insights explained"
+              >
+                <p>
+                  {insights.baselineCount < 3
+                    ? `Comparisons start after 3 verified months · ${insights.baselineCount} of 3.`
+                    : !coverage.complete
+                      ? `Month comparisons appear once ${monthName} is complete.`
+                      : "Comparisons use complete verified statement history."}
+                </p>
+              </ContextHelp>
+            </div>
+          </div>
+          {insight ? (
+            insight.href === "/subscriptions" && subscriptions.length > 0 ? (
+              <div className="financial-insight">{insightContent}</div>
+            ) : (
+              <Link className="financial-insight" to={insight.href}>
+                {insightContent}
+              </Link>
+            )
+          ) : (
+            <p>
+              {categories[0].name} is {Math.round(categories[0].percent)}% of{" "}
+              {monthName} spending{coverage.complete ? "." : " so far."}{" "}
+              {insights.baselineCount < 3
+                ? `${insights.baselineCount} of 3 verified months.`
+                : !coverage.complete
+                  ? "Comparisons pending."
+                  : "No significant change detected in your verified history."}
+            </p>
+          )}
+        </section>
+      )}
+
       {data.pots.length > 0 && (
         <section className="card">
           <div className="section-heading">
@@ -893,155 +1064,45 @@ export default function Home({
           ))}
         </section>
       )}
-      <section className="card flow-card">
-        <div className="section-heading">
-          <h2>Cash flow</h2>
-          <span className="muted">6 months</span>
-        </div>
-        <CashChart
-          showValues={false}
-          data={reportingMonthlySeries(
-            data.transactions,
-            data.accounts,
-            data.statements,
-            month,
-            6,
-            currency,
-            data.rates,
-            data.settings,
-            data.proposals,
-            today,
-          )}
+      {trend === "flow" ? (
+        <section className="card flow-card">
+          {trendSwitch}
+          <div className="section-heading">
+            <h2>Cash flow</h2>
+            <span className="muted">6 months</span>
+          </div>
+          <CashChart
+            showValues={false}
+            data={reportingMonthlySeries(
+              data.transactions,
+              data.accounts,
+              data.statements,
+              month,
+              6,
+              currency,
+              data.rates,
+              data.settings,
+              data.proposals,
+              today,
+            )}
+            currency={currency}
+          />
+        </section>
+      ) : (
+        <PositionSummary
+          historyOnly
+          switcher={trendSwitch}
+          transactions={data.transactions}
+          period={balancePeriod}
+          onPeriodChange={setBalancePeriod}
+          accounts={data.accounts}
+          statements={data.statements}
+          valuations={data.valuations}
+          rates={data.rates}
+          pots={data.pots}
+          month={month}
           currency={currency}
         />
-      </section>
-
-      <PositionSummary
-        historyOnly
-        transactions={data.transactions}
-        period={balancePeriod}
-        onPeriodChange={setBalancePeriod}
-        accounts={data.accounts}
-        statements={data.statements}
-        valuations={data.valuations}
-        rates={data.rates}
-        pots={data.pots}
-        month={month}
-        currency={currency}
-      />
-
-      {forecast.upcoming.length > 0 && (
-        <section className="card home-coming-up">
-          <div className="section-heading">
-            <div className="context-help-heading">
-              <h2>Coming up</h2>
-              <ContextHelp
-                title="Coming up explained"
-                label="Coming up explained"
-                tone={forecast.reason ? "warning" : "help"}
-              >
-                <p>Next 30 days · estimated from imported payment patterns.</p>
-                <p>
-                  {forecast.reason
-                    ? `Balance forecast unavailable: ${forecast.reason}`
-                    : `Forecast based on ${forecast.baselineMonths} complete imported month${forecast.baselineMonths === 1 ? "" : "s"} and verified balances across ${data.accounts.length} account${data.accounts.length === 1 ? "" : "s"}.`}
-                </p>
-                {forecast.converted && (
-                  <p>
-                    Future payments use cached exchange rates, which may change.
-                  </p>
-                )}
-              </ContextHelp>
-            </div>
-            <Link to="/planning?tab=forecast">View forecast</Link>
-          </div>
-          <p className="muted">Next 30 days · Estimated</p>
-          {forecast.reason && (
-            <p className="coverage-note">
-              Balance forecast unavailable · {forecastStatus}
-            </p>
-          )}
-          {forecast.upcoming.slice(0, 3).map((payment) => (
-            <Link
-              className="upcoming-row"
-              key={payment.id}
-              to={`/transactions?account=${payment.accountId}&allDates=1&search=${encodeURIComponent(payment.merchant)}`}
-            >
-              <span>
-                <strong>
-                  {displayMerchant({
-                    merchant: payment.merchant,
-                    description: payment.merchant,
-                  })}
-                </strong>
-                <small>
-                  Expected{" "}
-                  <time dateTime={payment.date} className="date-value">
-                    {displayDate(payment.date)}
-                  </time>{" "}
-                  · {payment.evidence} imported payments
-                </small>
-              </span>
-              <strong>
-                {payment.amount === undefined ? (
-                  <>
-                    Rate needed
-                    <small>
-                      {money(
-                        payment.originalAmount,
-                        payment.originalCurrency,
-                        true,
-                      )}
-                    </small>
-                  </>
-                ) : (
-                  money(payment.amount, currency, true, forecast.converted)
-                )}
-              </strong>
-            </Link>
-          ))}
-        </section>
-      )}
-
-      {(insight || categories.length > 0) && (
-        <section className="card home-insight">
-          <div className="section-heading">
-            <div className="context-help-heading">
-              <h2>Insight</h2>
-              <ContextHelp
-                title="Insights explained"
-                label="Insights explained"
-              >
-                <p>
-                  {insights.baselineCount < 3
-                    ? `Comparisons start after 3 verified months · ${insights.baselineCount} of 3.`
-                    : !coverage.complete
-                      ? `Month comparisons appear once ${monthName} is complete.`
-                      : "Comparisons use complete verified statement history."}
-                </p>
-              </ContextHelp>
-            </div>
-          </div>
-          {insight ? (
-            insight.href === "/subscriptions" && subscriptions.length > 0 ? (
-              <div className="financial-insight">{insightContent}</div>
-            ) : (
-              <Link className="financial-insight" to={insight.href}>
-                {insightContent}
-              </Link>
-            )
-          ) : (
-            <p>
-              {categories[0].name} is {Math.round(categories[0].percent)}% of{" "}
-              {monthName} spending{coverage.complete ? "." : " so far."}{" "}
-              {insights.baselineCount < 3
-                ? `${insights.baselineCount} of 3 verified months.`
-                : !coverage.complete
-                  ? "Comparisons pending."
-                  : "No significant change detected in your verified history."}
-            </p>
-          )}
-        </section>
       )}
 
       <section className="card data-health">

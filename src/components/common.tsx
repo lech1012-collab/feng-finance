@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { monthLabel, monthOffset } from "../domain/dates";
 import { money } from "../domain/money";
 import { EmptyState, SegmentedControl } from "./UIPrimitives";
+import { QualifiedFigure } from "./QualifiedFigure";
 export function PeriodControl({
   value,
   onChange,
@@ -162,9 +163,16 @@ export function Metric({
         ) : (
           <>
             <span className="amount">
-              {money(value, currency, false, approximate)}
+              <QualifiedFigure
+                amount={money(value, currency)}
+                approximate={approximate}
+              />
             </span>
-            {partial ? "*" : ""}
+            {partial ? (
+              <span className="figure-mark figure-partial">*</span>
+            ) : (
+              ""
+            )}
           </>
         )}
       </strong>

@@ -1,0 +1,214 @@
+/*
+ * December 2026 UX refinement layer.
+ *
+ * Loaded last. Each block fixes a measured problem from the UX register in
+ * docs/ux-redesign-2026-12.md and names the component it belongs to, so the
+ * rules can later be folded into that component's own stylesheet.
+ */
+
+/* ── Financial qualifiers ──────────────────────────────────────────────
+ * "≈" (converted) and "*" (incomplete coverage) stay in the text but no
+ * longer compete with the digits they qualify.                            */
+.figure-mark {
+  color: var(--muted);
+  font-weight: 450;
+}
+.figure-approximate {
+  /* Large enough to stay recognisable as "≈" beside a sign, never a dash. */
+  font-size: 0.9em;
+  margin-inline: 0.04em 0.1em;
+}
+.figure-partial {
+  font-size: 0.7em;
+  vertical-align: 0.42em;
+  margin-inline-start: 0.06em;
+  line-height: 0;
+}
+
+/* ── Section headings with a help button ───────────────────────────────
+ * The heading block shrank to the title's width and pushed its help
+ * button onto a second line (Home: Coming up, Insight).                  */
+.app .section-heading > .context-help-heading {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+.app .section-heading > .context-help-heading > :is(h2, h3) {
+  flex: 0 1 auto;
+}
+.app .section-heading > .context-help-heading .context-help-trigger {
+  margin-block: -10px;
+}
+
+/* Data health: a generic row rule gave its heading row a border and padding. */
+.app .data-health > .section-heading {
+  padding-block: 0;
+}
+
+/* ── Back links: one treatment on every drill-down page ─────────────── */
+.app .back-link {
+  color: var(--muted);
+  font-weight: 600;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.app .back-link:hover {
+  color: var(--ink);
+}
+
+/* ── Activity ledger ───────────────────────────────────────────────────
+ * Rows were three lines tall (merchant, category, account), so a month
+ * needed five phone screens. Category and account now share one line.
+ * The swipe hint sat behind the row's side padding and showed as a
+ * coloured strip on every categorisable row.                            */
+.app .transaction-list .swipe-transaction {
+  padding-inline: 0;
+}
+.app .transaction-list .swipe-transaction .transaction-row {
+  min-height: 60px;
+  padding: 10px clamp(12px, 2vw, 22px);
+  align-items: center;
+}
+.app .transaction-list .transaction-description > .ledger-account {
+  flex-basis: auto;
+}
+.app
+  .transaction-list
+  .transaction-description
+  > :is(.activity-category-label, .transaction-origin)
+  + .ledger-account::before {
+  content: "·";
+  margin-inline-end: 7px;
+  color: var(--muted);
+}
+.app .transaction-list .transaction-description > .ui-chip {
+  margin-block: 2px;
+}
+.app .transaction-list .ledger-day {
+  padding-inline: clamp(12px, 2vw, 22px);
+}
+.app[data-page="transactions"] .transaction-tools {
+  margin-block: 0 12px;
+}
+
+/* ── Recurring charges ─────────────────────────────────────────────────
+ * One subscription filled most of a phone screen. The name, status and
+ * amount now share the top of the card and the actions sit on one row.   */
+.app .subscription-card {
+  padding-block: 18px 6px;
+}
+.app .subscription-swipe {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.app .subscription-swipe > div {
+  flex: 1 1 auto;
+}
+.app .subscription-swipe h2 {
+  margin: 0 0 6px;
+  font-size: 1.0625rem;
+}
+.app .subscription-swipe .ui-chip {
+  margin-block-end: 6px;
+}
+.app .subscription-swipe > div > p.muted {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.app .subscription-amount {
+  flex: none;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.app .subscription-card > p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.app .subscription-card .subscription-states {
+  align-items: center;
+  margin: 14px 0 4px;
+}
+.app .subscription-card .subscription-states > .object-menu {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.app .subscription-card .subscription-states > .object-menu > summary {
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.app .subscription-card .subscription-states > .object-menu[open] {
+  flex-basis: 100%;
+}
+@media (max-width: 23rem) {
+  .app .subscription-swipe {
+    flex-wrap: wrap;
+  }
+}
+
+/* ── Settings ──────────────────────────────────────────────────────────
+ * Group titles align with the rows inside them.                          */
+.app .settings-menu .ui-section-card-title,
+.app .settings-menu h2 {
+  padding-inline: 4px;
+}
+
+/* Recurring-charge filters: one scrollable row instead of two wrapped rows. */
+.app .subscription-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 12px -2px;
+  padding: 2px;
+}
+.app .subscription-tabs > button {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+.app .subscription-card > .context-help-heading {
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-top: 8px;
+}
+.app .subscription-card .subscription-states > .object-menu > summary {
+  min-width: 44px;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  list-style: none;
+}
+.app
+  .subscription-card
+  .subscription-states
+  > .object-menu
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Activity: secondary tools stay on one line at phone width. */
+.app[data-page="transactions"] .transaction-tools {
+  gap: 4px;
+}
+.app[data-page="transactions"] .transaction-tools .button {
+  padding-inline: 8px;
+}
+
+/* Home insight: the divider under a single insight separated it from nothing. */
+.app .home-insight .financial-insight {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* Home trends: one card that switches between balance and cash flow. */
+.app .home-trend-switch {
+  margin-bottom: 16px;
+}

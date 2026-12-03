@@ -3,8 +3,12 @@
   --shell-edge: color-mix(in srgb, var(--ink) 12%, transparent);
   --shell-highlight: rgb(255 255 255 / 10%);
   --shell-shadow: rgb(0 4 14 / 27%);
-  --shell-selection: color-mix(in srgb, var(--accent) 11%, var(--surface));
-  --shell-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --shell-selection: color-mix(
+    in srgb,
+    var(--section-accent) 11%,
+    var(--surface)
+  );
+  --shell-tint: color-mix(in srgb, var(--section-accent) 12%, transparent);
   background-color: var(--canvas);
   background-image:
     radial-gradient(ellipse at 84% 0%, var(--shell-tint), transparent 62%),
@@ -18,7 +22,7 @@
 :root[data-theme="light"] .app[data-page] {
   --shell-highlight: rgb(255 255 255 / 88%);
   --shell-shadow: rgb(26 44 70 / 10%);
-  --shell-tint: color-mix(in srgb, var(--accent) 8%, transparent);
+  --shell-tint: color-mix(in srgb, var(--section-accent) 8%, transparent);
 }
 
 .app .brand {
@@ -123,7 +127,7 @@
   }
 
   .app .sidebar nav a.active {
-    color: var(--accent);
+    color: var(--section-accent);
     background: var(--shell-selection);
     border-color: var(--shell-edge);
     box-shadow:
@@ -182,7 +186,7 @@
   }
 
   .app .mobile-settings[aria-current="page"] {
-    color: var(--accent);
+    color: var(--section-accent);
     background: var(--shell-selection);
   }
 
@@ -232,7 +236,7 @@
   }
 
   .app .mobile-navigation > a.active {
-    color: var(--accent);
+    color: var(--section-accent);
     background: var(--shell-selection);
     border-color: var(--shell-edge);
     box-shadow:

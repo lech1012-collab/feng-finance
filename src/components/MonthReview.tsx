@@ -39,6 +39,7 @@ import {
 import { ListRow } from "./UIPrimitives";
 import { Sheet } from "./Sheet";
 import { ContextHelp } from "./ContextHelp";
+import { QualifiedFigure } from "./QualifiedFigure";
 export function MonthReview({
   month,
   currency,
@@ -283,11 +284,17 @@ export function MonthReview({
                   </small>
                 </dt>
                 <dd>
-                  {coverage.missingRates
-                    ? "Rates needed"
-                    : field !== "expenses" && !coverage.hasIncomeSource
-                      ? "No income source imported"
-                      : `${current.some((t) => "conversion" in t) ? "≈ " : ""}${money(flow[field], currency)}${coverage.complete ? "" : "*"}`}
+                  {coverage.missingRates ? (
+                    "Rates needed"
+                  ) : field !== "expenses" && !coverage.hasIncomeSource ? (
+                    "No income source imported"
+                  ) : (
+                    <QualifiedFigure
+                      amount={money(flow[field], currency)}
+                      approximate={current.some((t) => "conversion" in t)}
+                      partial={!coverage.complete}
+                    />
+                  )}
                 </dd>
               </div>
             ))}

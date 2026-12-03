@@ -857,7 +857,7 @@ export default function Transactions({
     return (
       <>
         <Link className="back-link" to="/">
-          Home
+          <span aria-hidden="true">‹ </span>Home
         </Link>
         <div className="page-heading">
           <h1>Transfer review</h1>
@@ -985,17 +985,6 @@ export default function Transactions({
           })}
         </div>
       )}
-      <div className="transaction-tools">
-        <ManualTransactionEditor />
-        <Link className="button" to="/accounts" state={{ returnTo }}>
-          <WalletCards size={16} aria-hidden="true" />
-          Accounts
-        </Link>
-        <Link className="button" to="/settings?section=tags">
-          <Tags size={16} aria-hidden="true" />
-          Tags
-        </Link>
-      </div>
       <section className="card filters">
         <div className="search-line">
           <div className="search-input">
@@ -1117,6 +1106,18 @@ export default function Transactions({
         </p>
         <div ref={setViewsTarget} className="saved-view-chips" />
       </section>
+      {/* Secondary tools follow search and filters, so the ledger starts sooner. */}
+      <div className="transaction-tools">
+        <ManualTransactionEditor />
+        <Link className="button" to="/accounts" state={{ returnTo }}>
+          <WalletCards size={16} aria-hidden="true" />
+          Accounts
+        </Link>
+        <Link className="button" to="/settings?section=tags">
+          <Tags size={16} aria-hidden="true" />
+          Tags
+        </Link>
+      </div>
       <Sheet
         open={advanced}
         title="Filters"

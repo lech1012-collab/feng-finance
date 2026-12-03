@@ -749,7 +749,10 @@ test("PDF import, drill-down, correction, learned rule and duplicate protection"
     0,
   );
   await expect(page.locator(".ux-toast")).toContainText("Transaction updated");
-  await page.getByRole("link", { name: "‹ Transactions", exact: true }).click();
+  await page
+    .locator(".back-link, .settings-back")
+    .filter({ hasText: /^‹ Transactions$/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Transactions", exact: true }),
   ).toBeVisible();
@@ -2187,7 +2190,10 @@ test("subscription notification centre supports review, cancellation plans and p
   await expect(
     netflix.getByText("Finish cancellation with the provider"),
   ).toBeVisible();
-  await netflix.getByText("More status options", { exact: true }).click();
+  await netflix
+    .locator("summary")
+    .filter({ hasText: "More status options" })
+    .click();
   await netflix
     .getByRole("button", { name: "I cancelled", exact: true })
     .click();
@@ -2222,7 +2228,10 @@ test("subscription notification centre supports review, cancellation plans and p
   await cancellation.getByRole("button", { name: "Save cancellation" }).click();
   await expect(cancellation).toHaveCount(0);
   await expect(laterCharge).toHaveCount(0);
-  await netflix.getByText("More status options", { exact: true }).click();
+  await netflix
+    .locator("summary")
+    .filter({ hasText: "More status options" })
+    .click();
   await netflix.getByText(/View .*charges? and source evidence/).click();
   const evidence = netflix.getByRole("group", {
     name: "Charge evidence",
@@ -2317,13 +2326,22 @@ test("category overview, income shares, central Home navigation and page palette
     page.locator('nav[aria-label="Main navigation"] a:visible'),
   ).toHaveText(["Import", "Activity", "Home", "Analyse", "Planning"]);
   await expect(page.locator(".property-card")).toHaveCount(0);
+  // Each section keeps its own navigation colour, while actions use one
+  // brand accent everywhere so amber and pink keep their data meanings.
   const palette = () =>
+    page
+      .locator(".app")
+      .evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--section-accent").trim(),
+      );
+  const actionAccent = () =>
     page
       .locator(".app")
       .evaluate((el) =>
         getComputedStyle(el).getPropertyValue("--accent").trim(),
       );
   const home = await palette();
+  const brand = await actionAccent();
   await page.locator('input[type="month"]').fill("2026-09");
   await page
     .getByRole("button", { name: "Share of income", exact: true })
@@ -2370,6 +2388,7 @@ test("category overview, income shares, central Home navigation and page palette
   ).toBeVisible();
   await expect(page.locator(".app")).toHaveAttribute("data-page", "import");
   expect(await palette()).not.toBe(transactions);
+  expect(await actionAccent()).toBe(brand);
   await page
     .getByRole("navigation", { name: "Main navigation" })
     .filter({ visible: true })
@@ -2438,7 +2457,10 @@ test("navigation consistently selects the owning section for every route", async
   }
   await expect(page).toHaveURL(/#\/$/);
   await gotoRoute(page, "/property");
-  await page.getByRole("link", { name: "← Analyse", exact: true }).click();
+  await page
+    .locator(".back-link, .settings-back")
+    .filter({ hasText: /^‹ Analyse$/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Analyse", exact: true }),
   ).toBeVisible();
@@ -2619,7 +2641,10 @@ test("Uncategorised queue spans imported months and saves immediately disappear"
     .getByRole("combobox", { name: "Category", exact: true })
     .selectOption("shopping");
   await expect(page.locator(".ux-toast")).toContainText("Transaction updated");
-  await page.getByRole("link", { name: "‹ Transactions", exact: true }).click();
+  await page
+    .locator(".back-link, .settings-back")
+    .filter({ hasText: /^‹ Transactions$/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Transactions", exact: true }),
   ).toBeVisible();
