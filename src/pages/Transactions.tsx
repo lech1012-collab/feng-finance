@@ -856,7 +856,7 @@ export default function Transactions({
     return (
       <>
         <Link className="back-link" to="/">
-          ‹ Home
+          <span aria-hidden="true">‹ </span>Home
         </Link>
         <div className="page-heading">
           <h1>Transfer review</h1>

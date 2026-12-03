@@ -196,7 +196,8 @@ export default function Settings({
         <div>
           {activeSection && (
             <Link className="settings-back" to={returnHome ? "/" : "/settings"}>
-              {returnHome ? "‹ Home" : "‹ Settings"}
+              <span aria-hidden="true">‹ </span>
+              {returnHome ? "Home" : "Settings"}
             </Link>
           )}
           <h1>{activeSection ? settingsTitles[activeSection] : "Settings"}</h1>

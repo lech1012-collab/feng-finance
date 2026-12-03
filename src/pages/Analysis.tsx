@@ -343,7 +343,7 @@ export default function Analysis({
     return (
       <>
         <Link className="back-link" to="/analysis">
-          ‹ Analyse
+          <span aria-hidden="true">‹ </span>Analyse
         </Link>
         <h1>{view === "reports" ? "Reports" : "Trips and projects"}</h1>
         {missingRates ? (
@@ -386,7 +386,7 @@ export default function Analysis({
     <>
       {property && (
         <Link className="back-link" to="/analysis">
-          ‹ Analyse
+          <span aria-hidden="true">‹ </span>Analyse
         </Link>
       )}
       <div className="page-heading">

@@ -290,7 +290,9 @@ export function MonthReview({
                     "No income source imported"
                   ) : (
                     <QualifiedFigure
-                      text={`${current.some((t) => "conversion" in t) ? "≈ " : ""}${money(flow[field], currency)}${coverage.complete ? "" : "*"}`}
+                      amount={money(flow[field], currency)}
+                      approximate={current.some((t) => "conversion" in t)}
+                      partial={!coverage.complete}
                     />
                   )}
                 </dd>

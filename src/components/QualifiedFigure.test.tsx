@@ -1,30 +1,32 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { money } from "../domain/money";
 import { QualifiedFigure } from "./QualifiedFigure";
 
 afterEach(cleanup);
 
 it.each([
-  ["≈ £8,525.00*", "≈ ", "*"],
-  ["+≈£5,325.61*", "≈", "*"],
-  ["−≈£14.99", "≈", undefined],
-  ["£44,457.75*", undefined, "*"],
-])("keeps %s intact while marking qualifiers", (text, approx, partial) => {
-  const { container } = render(
-    <strong>
-      <QualifiedFigure text={text} />
-    </strong>,
-  );
-  expect(container.textContent).toBe(text);
-  expect(container.querySelector(".figure-approximate")?.textContent).toBe(
-    approx,
-  );
-  expect(container.querySelector(".figure-partial")?.textContent).toBe(partial);
-});
-
-it("leaves plain figures and words untouched", () => {
-  const { container } = render(<QualifiedFigure text="£12.00" />);
-  expect(container.innerHTML).toBe("£12.00");
-  const words = render(<QualifiedFigure text="Unavailable" />).container;
-  expect(words.innerHTML).toBe("Unavailable");
-});
+  [852500, false, true, true],
+  [532561, true, true, true],
+  [-1499, true, true, false],
+  [4445775, false, false, true],
+  [1200, false, false, false],
+])(
+  "renders the same text as money() for %i (signed %s, approximate %s, partial %s)",
+  (minor, signed, approximate, partial) => {
+    const { container } = render(
+      <strong>
+        <QualifiedFigure
+          amount={money(minor, "GBP", signed)}
+          approximate={approximate}
+          partial={partial}
+        />
+      </strong>,
+    );
+    expect(container.textContent).toBe(
+      `${money(minor, "GBP", signed, approximate)}${partial ? "*" : ""}`,
+    );
+    expect(!!container.querySelector(".figure-approximate")).toBe(approximate);
+    expect(!!container.querySelector(".figure-partial")).toBe(partial);
+  },
+);

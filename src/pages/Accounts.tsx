@@ -25,7 +25,8 @@ export default function Accounts() {
   return (
     <>
       <Link className="back-link" to={back.to}>
-        ‹ {back.label}
+        <span aria-hidden="true">‹ </span>
+        {back.label}
       </Link>
       <h1>Accounts</h1>
       <AccountsContent />

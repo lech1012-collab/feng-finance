@@ -2,20 +2,31 @@
  * Presents a formatted financial figure with its qualifiers de-emphasised.
  *
  * Feng marks converted amounts with "≈" and incomplete coverage with "*".
- * Both remain in the text (and therefore in copied text and accessible
- * names), but are rendered lighter so the amount itself reads first.
+ * The caller passes both as flags, never inside the amount, so the marks do
+ * not depend on parsing formatted text. They remain in the rendered text (and
+ * therefore in copied text and accessible names) but are drawn lighter, so the
+ * amount itself reads first. Signed amounts keep money()'s "+≈£" order.
  */
-export function QualifiedFigure({ text }: { text: string }) {
-  const match = /^([+−]?)(≈\s?)?([\s\S]*?)(\*)?$/.exec(text);
-  if (!match || (!match[2] && !match[4])) return <>{text}</>;
-  const [, sign, approximate, figure, partial] = match;
+export function QualifiedFigure({
+  amount,
+  approximate = false,
+  partial = false,
+}: {
+  /** The output of money() without its approximate flag. */
+  amount: string;
+  approximate?: boolean;
+  partial?: boolean;
+}) {
+  const signed = approximate && (amount[0] === "+" || amount[0] === "−");
   return (
     <>
-      {sign}
+      {signed && amount[0]}
       {approximate && (
-        <span className="figure-mark figure-approximate">{approximate}</span>
+        <span className="figure-mark figure-approximate">
+          {signed ? "≈" : "≈ "}
+        </span>
       )}
-      {figure}
+      {signed ? amount.slice(1) : amount}
       {partial && <span className="figure-mark figure-partial">*</span>}
     </>
   );

@@ -252,7 +252,8 @@ function PositionSnapshot({
               "Unavailable"
             ) : (
               <QualifiedFigure
-                text={`${converted ? "≈ " : ""}${money(total, currency)}${complete ? "" : "*"}`}
+                amount={money(total, currency)}
+                approximate={converted}
               />
             )}
           </strong>
@@ -277,7 +278,9 @@ function PositionSnapshot({
               "Not imported"
             ) : (
               <QualifiedFigure
-                text={`${converted ? "≈ " : ""}${money(cash, currency)}${cashItems.every((i) => i.reliable) ? "" : "*"}`}
+                amount={money(cash, currency)}
+                approximate={converted}
+                partial={!cashItems.every((i) => i.reliable)}
               />
             )}
           </strong>
@@ -311,7 +314,9 @@ function PositionSnapshot({
               "Unknown"
             ) : (
               <QualifiedFigure
-                text={`${converted ? "≈ " : ""}${money(cardDebt, currency)}${cards.every((i) => i.reliable) ? "" : "*"}`}
+                amount={money(cardDebt, currency)}
+                approximate={converted}
+                partial={!cards.every((i) => i.reliable)}
               />
             )}
           </strong>

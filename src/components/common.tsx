@@ -164,7 +164,8 @@ export function Metric({
           <>
             <span className="amount">
               <QualifiedFigure
-                text={money(value, currency, false, approximate)}
+                amount={money(value, currency)}
+                approximate={approximate}
               />
             </span>
             {partial ? (

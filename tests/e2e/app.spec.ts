@@ -749,7 +749,10 @@ test("PDF import, drill-down, correction, learned rule and duplicate protection"
     0,
   );
   await expect(page.locator(".ux-toast")).toContainText("Transaction updated");
-  await page.getByRole("link", { name: "‹ Transactions", exact: true }).click();
+  await page
+    .locator(".back-link, .settings-back")
+    .filter({ hasText: /^‹ Transactions$/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Transactions", exact: true }),
   ).toBeVisible();
@@ -2454,7 +2457,10 @@ test("navigation consistently selects the owning section for every route", async
   }
   await expect(page).toHaveURL(/#\/$/);
   await gotoRoute(page, "/property");
-  await page.getByRole("link", { name: "‹ Analyse", exact: true }).click();
+  await page
+    .locator(".back-link, .settings-back")
+    .filter({ hasText: /^‹ Analyse$/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Analyse", exact: true }),
   ).toBeVisible();
@@ -2635,7 +2641,10 @@ test("Uncategorised queue spans imported months and saves immediately disappear"
     .getByRole("combobox", { name: "Category", exact: true })
     .selectOption("shopping");
   await expect(page.locator(".ux-toast")).toContainText("Transaction updated");
-  await page.getByRole("link", { name: "‹ Transactions", exact: true }).click();
+  await page
+    .locator(".back-link, .settings-back")
+    .filter({ hasText: /^‹ Transactions$/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Transactions", exact: true }),
   ).toBeVisible();

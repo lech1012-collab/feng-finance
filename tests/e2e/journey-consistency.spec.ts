@@ -376,7 +376,10 @@ test("a bill in the Home review count opens in the queue and evidence returns to
   await page.getByRole("button", { name: "All detected", exact: true }).click();
   await page.getByText(/View 3 charges and source evidence/).click();
   await page.locator(".recurring-charge-row").first().click();
-  await page.getByRole("link", { name: /‹ Subscriptions/ }).click();
+  await page
+    .locator(".back-link, .settings-back")
+    .filter({ hasText: /^‹ Subscriptions$/ })
+    .click();
   await expect(
     page.getByRole("button", { name: "Bills", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -464,6 +467,11 @@ test("Home coverage distinguishes an unfinished month, a missing date range and 
   await dialog.getByRole("link", { name: /View statement/ }).click();
   await expect(page).toHaveURL(/statement=card-2026-08-31/);
   await expect(page.getByText(warning, { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "‹ Home", exact: true }).click();
+  // The chevron is decorative, so the link is announced as just "Home".
+  const homeBack = page
+    .locator(".back-link, .settings-back")
+    .filter({ hasText: /^‹ Home$/ });
+  await expect(homeBack).toHaveAccessibleName("Home");
+  await homeBack.click();
   await expect(month).toHaveValue("2026-08");
 });

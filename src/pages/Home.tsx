@@ -625,7 +625,9 @@ export default function Home({
                   "n/a"
                 ) : (
                   <QualifiedFigure
-                    text={`${money(flow.net, currency, true, projection.converted)}${coverage.complete ? "" : "*"}`}
+                    amount={money(flow.net, currency, true)}
+                    approximate={!!projection.converted}
+                    partial={!coverage.complete}
                   />
                 )
               ) : (
@@ -648,7 +650,9 @@ export default function Home({
                   "Rates needed"
                 ) : (
                   <QualifiedFigure
-                    text={`${projection.converted ? "≈ " : ""}${money(flow.income, currency)}${coverage.complete ? "" : "*"}`}
+                    amount={money(flow.income, currency)}
+                    approximate={!!projection.converted}
+                    partial={!coverage.complete}
                   />
                 )}
               </strong>
@@ -675,7 +679,9 @@ export default function Home({
                   "Rates needed"
                 ) : (
                   <QualifiedFigure
-                    text={`${projection.converted ? "≈ " : ""}${money(flow.expenses, currency)}${coverage.complete ? "" : "*"}`}
+                    amount={money(flow.expenses, currency)}
+                    approximate={!!projection.converted}
+                    partial={!coverage.complete}
                   />
                 )
               ) : (
@@ -868,12 +874,8 @@ export default function Home({
                   </>
                 ) : (
                   <QualifiedFigure
-                    text={money(
-                      payment.amount,
-                      currency,
-                      true,
-                      forecast.converted,
-                    )}
+                    amount={money(payment.amount, currency, true)}
+                    approximate={!!forecast.converted}
                   />
                 )}
               </strong>
