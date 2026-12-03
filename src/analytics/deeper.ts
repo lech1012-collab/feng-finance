@@ -13,6 +13,7 @@ import { normalizeMerchant } from "../domain/normalize";
 import { cashFlow } from "./calculations";
 import { completeMonth } from "./category";
 import { detectSubscriptions } from "./subscriptions";
+import { displayMerchant } from "../domain/presentation";
 
 export interface FinancialInsight {
   id: string;
@@ -190,6 +191,24 @@ export function deeperInsights(
         href: "/subscriptions",
         priority: 100,
       });
+    if (
+      s.trial &&
+      s.status !== "cancelled" &&
+      s.trial.fullDate >= start &&
+      s.trial.fullDate < end
+    ) {
+      const name = displayMerchant({
+        merchant: s.merchant,
+        description: s.merchant,
+      });
+      insights.push({
+        id: `trial-${s.key}`,
+        title: `${name}: trial has ended`,
+        detail: `${name} charged ${money(s.trial.fullAmount, s.currency)} on ${formatUkDate(s.trial.fullDate)}, after a ${money(s.trial.trialAmount, s.currency)} trial charge on ${formatUkDate(s.trial.trialDate)}. If you didn't mean to keep it, cancel before the next payment.`,
+        href: "/subscriptions",
+        priority: 108,
+      });
+    }
     const endDate = s.cancellationEffectiveDate;
     if (endDate) {
       const laterCharge = s.charges

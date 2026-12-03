@@ -119,8 +119,14 @@ it("keeps the price alert and original amounts while making recurring review and
     within(card).getByRole("button", { name: "Plan to cancel" }),
   ).toBeInTheDocument();
   fireEvent.click(within(card).getByText(/View 4 charges/));
-  const evidence = within(card).getAllByRole("link");
+  const evidence = within(
+    within(card).getByRole("group", { name: "Charge evidence" }),
+  ).getAllByRole("link");
   expect(evidence).toHaveLength(4);
+  // Netflix also gets a How to cancel link, outside the evidence list.
+  expect(
+    within(card).getByRole("link", { name: "How to cancel Netflix" }),
+  ).toHaveAttribute("rel", "noopener noreferrer");
   expect(evidence[0]).toHaveTextContent("Netflix");
   expect(evidence[0]).toHaveTextContent("Price changed");
   expect(evidence[0]).toHaveTextContent("−£14.99");

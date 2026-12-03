@@ -1,4 +1,5 @@
 import { Ellipsis } from "lucide-react";
+import { cancelLink } from "../analytics/cancel-links";
 import { recurringReportingTotal } from "../analytics/subscription-summary";
 import { ImportButton } from "../components/ImportPicker";
 import { Toast } from "../components/Toast";
@@ -48,6 +49,7 @@ function SubscriptionCard({
   const [busy, setBusy] = useState(false);
   const [dateDraft, setDateDraft] = useState<string>();
   const lastCharge = s.charges.at(-1)!;
+  const cancel = cancelLink(s.merchant);
   const editCancellation = () => {
     setError("");
     setDateDraft(s.cancellationEffectiveDate ?? localToday());
@@ -181,6 +183,7 @@ function SubscriptionCard({
         <p>{money(s.annual, s.currency)} / year if this rate continues</p>
       )}
       {(s.afterCancellation ||
+        (s.trial && s.status !== "cancelled") ||
         s.increase > 0 ||
         (s.status === "keep" && s.needsReview && s.increase === 0) ||
         s.overlap ||
@@ -196,6 +199,11 @@ function SubscriptionCard({
                 {money(lastCharge.amount, lastCharge.currency)} ·{" "}
                 {formatUkDate(lastCharge.date)} · {account}
               </Link>
+            )}
+            {s.trial && s.status !== "cancelled" && (
+              <StatusChip tone="warning">
+                Trial ended · now {money(s.trial.fullAmount, s.currency)}
+              </StatusChip>
             )}
             {s.increase > 0 && (
               <StatusChip tone="warning">
@@ -229,6 +237,15 @@ function SubscriptionCard({
                 Check the charge against the effective date in the provider’s
                 confirmation. All later payments are marked in the charge
                 history.
+              </p>
+            )}
+            {s.trial && s.status !== "cancelled" && (
+              <p>
+                A {money(s.trial.trialAmount, s.currency)} trial charge on{" "}
+                {formatUkDate(s.trial.trialDate)} was followed by the first full
+                charge of {money(s.trial.fullAmount, s.currency)} on{" "}
+                {formatUkDate(s.trial.fullDate)}. If you didn’t mean to keep it,
+                cancel before the next payment.
               </p>
             )}
             {s.increase > 0 && (
@@ -300,6 +317,11 @@ function SubscriptionCard({
                 {label}
               </button>
             ))}
+          {cancel && (
+            <a href={cancel.url} target="_blank" rel="noopener noreferrer">
+              How to cancel {cancel.service}
+            </a>
+          )}
         </details>
       </div>
       {s.status === "cancel" && (
@@ -317,6 +339,19 @@ function SubscriptionCard({
               </p>
             </ContextHelp>
           </div>
+          {cancel && (
+            <p>
+              <a href={cancel.url} target="_blank" rel="noopener noreferrer">
+                How to cancel {cancel.service}
+              </a>
+              {cancel.note && (
+                <>
+                  <br />
+                  <small className="muted">{cancel.note}</small>
+                </>
+              )}
+            </p>
+          )}
           <p>
             Feng cannot cancel it for you. Save the provider’s confirmation and
             end date, then mark “I cancelled” here. Deleting the app does not

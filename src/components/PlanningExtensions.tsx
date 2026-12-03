@@ -32,6 +32,7 @@ import {
   removeScenario,
   saveDebtTerms,
   saveMonthlyBudget,
+  saveMonthlyBudgets,
   savePot,
   saveRecurringSeries,
   saveScenario,
@@ -63,6 +64,7 @@ import { projectedReportingTransactions, convertMinor } from "../analytics/fx";
 import { monthCoverage } from "../analytics/coverage";
 import { reportingPeriod } from "../domain/period";
 import { readBudget, budgetKey } from "../analytics/planning";
+import { suggestBudgets } from "../analytics/budget-suggestions";
 import { detectSubscriptions, reviewPrefix } from "../analytics/subscriptions";
 import {
   resolveRecurringSeries,
@@ -606,6 +608,8 @@ export function MonthlyBudgetsPanel({
     [amount, setAmount] = useState(""),
     [rollover, setRollover] = useState<MonthlyBudget["rollover"]>("none");
   const [editingBudget, setEditingBudget] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [declined, setDeclined] = useState<Set<string>>(new Set());
   const f = useFeedback();
   if (!data) return <p role="status">Loading monthly budgets…</p>;
   const selected = data.budgets
@@ -894,8 +898,149 @@ export function MonthlyBudgetsPanel({
           );
         })}
       </div>
-      {!budgets.length && <p>No budgets yet.</p>}
+      {!budgets.length && (
+        <p>
+          No budgets yet. Feng can suggest a starting budget for each category
+          from what you usually spend.
+        </p>
+      )}
+      {suggesting &&
+        (() => {
+          const suggestions = suggestBudgets({
+            transactions: analytical,
+            rawTransactions: data.transactions,
+            categories: data.categories,
+            accounts: data.accounts,
+            statements: data.statements,
+            settings: data.settings,
+            currency,
+            month,
+            existingCategoryIds: new Set(budgets.map((b) => b.categoryId)),
+            today: localToday(),
+          });
+          const chosen = suggestions.filter((s) => !declined.has(s.categoryId));
+          const name = (id: string) =>
+            data.categories.find((c) => c.id === id)?.name ?? "Category";
+          return (
+            <Sheet
+              title="Suggested budgets"
+              onClose={() => {
+                if (!f.busy) setSuggesting(false);
+              }}
+            >
+              {suggestions.length ? (
+                <>
+                  <p>
+                    Based on what you typically spent in the last{" "}
+                    {suggestions[0].monthsUsed} months with statements, rounded
+                    up to the next{" "}
+                    {money(
+                      5 * 10 ** currencyPrecision(currency),
+                      currency,
+                    ).replace(/[.,]0+$/, "")}
+                    . Untick any you don't want. You can change amounts later.
+                  </p>
+                  {suggestions[0].partial && (
+                    <p className="muted">
+                      Some of those months are not fully covered by verified
+                      statements, so typical spending may be understated.
+                    </p>
+                  )}
+                  <ul
+                    className="budget-suggestions"
+                    aria-label="Suggested budgets"
+                  >
+                    {suggestions.map((s) => (
+                      <li key={s.categoryId}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={!declined.has(s.categoryId)}
+                            onChange={(e) => {
+                              const next = new Set(declined);
+                              if (e.target.checked) next.delete(s.categoryId);
+                              else next.add(s.categoryId);
+                              setDeclined(next);
+                            }}
+                          />
+                          <span className="budget-suggestion-row">
+                            <span
+                              className="category-colour-dot"
+                              aria-hidden="true"
+                              style={{
+                                background:
+                                  data.categories.find(
+                                    (c) => c.id === s.categoryId,
+                                  )?.color ?? "var(--muted)",
+                              }}
+                            />
+                            <span className="budget-suggestion-name">
+                              {name(s.categoryId)}
+                              <small className="muted">
+                                Typically {money(s.typicalMinor, currency)} a
+                                month
+                              </small>
+                            </span>
+                            <strong className="amount">
+                              {money(s.amountMinor, currency)}
+                            </strong>
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p>
+                  There isn't enough history to suggest budgets yet. Feng needs
+                  at least two earlier months of statements with spending in a
+                  category that doesn't already have a budget.
+                </p>
+              )}
+              {f.feedback}
+              <SheetFooter>
+                <button
+                  className="primary"
+                  disabled={f.busy || !chosen.length}
+                  onClick={() => {
+                    void f
+                      .run(
+                        () =>
+                          saveMonthlyBudgets(
+                            chosen.map((s) => ({
+                              id: `${currency}:${s.categoryId}:${month}`,
+                              categoryId: s.categoryId,
+                              month,
+                              currency,
+                              amountMinor: s.amountMinor,
+                              rollover: "none" as const,
+                            })),
+                          ),
+                        `${chosen.length} budget${chosen.length === 1 ? "" : "s"} added.`,
+                      )
+                      .then((ok) => {
+                        if (ok) {
+                          setSuggesting(false);
+                          setDeclined(new Set());
+                        }
+                      });
+                  }}
+                >
+                  {chosen.length
+                    ? `Add ${chosen.length} budget${chosen.length === 1 ? "" : "s"}`
+                    : "Add budgets"}
+                </button>
+              </SheetFooter>
+            </Sheet>
+          );
+        })()}
       <div className="budget-footer-actions">
+        <button
+          className={budgets.length ? undefined : "primary"}
+          onClick={() => setSuggesting(true)}
+        >
+          Suggest budgets
+        </button>
         <button onClick={() => setEditingBudget(true)}>Set budget</button>
       </div>
     </section>

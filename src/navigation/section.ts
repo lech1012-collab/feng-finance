@@ -14,7 +14,11 @@ export function sectionForPath(pathname: string, origin?: unknown): Section {
   if (root === "import") return "import";
   if (root === "settings") return "settings";
   if (root === "planning" || root === "subscriptions") return "planning";
-  if (["analysis", "categories", "property", "review"].includes(root))
+  if (
+    ["analysis", "categories", "property", "review", "year-review"].includes(
+      root,
+    )
+  )
     return "analysis";
   return "home";
 }

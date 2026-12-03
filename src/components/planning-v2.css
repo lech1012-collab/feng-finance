@@ -204,3 +204,49 @@
 .calendar-day {
   min-width: 44px;
 }
+
+/* Suggested budgets sheet: one row per category, tick box first so the
+   whole row is the touch target. */
+.budget-suggestions {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.app .budget-suggestions label {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border, rgba(127, 127, 127, 0.2));
+}
+.budget-suggestion-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.budget-suggestion-row > strong {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.budget-suggestion-name {
+  display: grid;
+  flex: 1;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.budget-suggestion-name small {
+  font-weight: 400;
+}
+.budget-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* "How to cancel" link inside a recurring charge's overflow menu. */
+.app .subscription-card .object-menu > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+}
