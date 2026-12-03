@@ -204,3 +204,40 @@
 .calendar-day {
   min-width: 44px;
 }
+
+/* Suggested budgets sheet: one row per category, tick box first so the
+   whole row is the touch target. */
+.budget-suggestions {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.budget-suggestions label {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border, rgba(127, 127, 127, 0.2));
+}
+.budget-suggestions input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+.budget-suggestion-name {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.budget-suggestion-name small {
+  font-weight: 400;
+}
+.budget-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

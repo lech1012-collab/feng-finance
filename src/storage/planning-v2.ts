@@ -243,6 +243,41 @@ export async function saveMonthlyBudget(
     database,
   );
 }
+/** Save several monthly budgets as one change, so Undo removes them together. */
+export async function saveMonthlyBudgets(
+  budgets: MonthlyBudget[],
+  database: FinanceDB = db,
+) {
+  if (!budgets.length) throw new Error("Choose at least one budget.");
+  for (const budget of budgets) {
+    monthValid(budget.month);
+    minor(budget.amountMinor);
+    currencyPrecision(budget.currency);
+    if (!["none", "surplus", "both"].includes(budget.rollover))
+      throw new Error("Choose a valid rollover setting.");
+  }
+  return auditedMutation(
+    budgets.length === 1 ? "Save monthly budget" : "Add suggested budgets",
+    ["budgets", "categories"],
+    async () => {
+      for (const budget of budgets) {
+        const category = await database.categories.get(budget.categoryId);
+        if (
+          !category ||
+          category.archived ||
+          category.parentId ||
+          category.kind !== "expense"
+        )
+          throw new Error("Choose an active spending category.");
+        await database.budgets.put({
+          ...budget,
+          id: `${budget.currency}:${budget.categoryId}:${budget.month}`,
+        });
+      }
+    },
+    database,
+  );
+}
 export async function saveRecurringSeries(
   series: RecurringSeries,
   database: FinanceDB = db,
