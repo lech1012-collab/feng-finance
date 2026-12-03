@@ -20,7 +20,7 @@ import { updateClosedMonthSnapshots } from "./month-review";
 /** Entirely fictitious examples cover the v2 journeys without any personal statement data. */
 export async function loadDemo(openIsolatedLedger = false) {
   await initializeDatabase();
-  if (!openIsolatedLedger && await db.accounts.get("demo-barclays"))
+  if (!openIsolatedLedger && (await db.accounts.get("demo-barclays")))
     return { result: undefined, changeId: "" };
   const now = new Date().toISOString(),
     // Demo statements are completed history, never a fictional future balance.
@@ -549,54 +549,57 @@ export async function loadDemo(openIsolatedLedger = false) {
       rate: "0.86425",
       source: "manual",
     });
-  const seed = () => auditedMutation(
-    "Load demo data",
-    [
-      "accounts",
-      "statements",
-      "transactions",
-      "transferLinks",
-      "transferProposals",
-      "valuations",
-      "pots",
-      "tags",
-      "recurringSeries",
-      "fxRates",
-    ],
-    async () => {
-      if (await db.accounts.get("demo-barclays")) return;
-      await db.accounts.bulkAdd(accounts);
-      await db.statements.bulkAdd(statements);
-      await db.transactions.bulkAdd(transactions);
-      await db.transferLinks.bulkAdd(links);
-      await db.transferProposals.bulkAdd(proposals);
-      await db.valuations.bulkAdd(valuations);
-      await db.pots.add(pot);
-      await db.tags.add({
-        id: "demo-home",
-        name: "Home project",
-        colour: "#A99BD6",
-        archived: false,
-        isDemo: true,
-      });
-      await db.recurringSeries.add(series);
-      for (const rate of rates) {
-        // A demonstration rate must not replace a rate already used by real accounts.
-        if (
-          !(await db.fxRates
-            .where("[base+quote+date]")
-            .equals([rate.base, rate.quote, rate.date])
-            .first())
-        )
-          await db.fxRates.add(rate);
-      }
-    },
-  );
+  const seed = () =>
+    auditedMutation(
+      "Load demo data",
+      [
+        "accounts",
+        "statements",
+        "transactions",
+        "transferLinks",
+        "transferProposals",
+        "valuations",
+        "pots",
+        "tags",
+        "recurringSeries",
+        "fxRates",
+      ],
+      async () => {
+        if (await db.accounts.get("demo-barclays")) return;
+        await db.accounts.bulkAdd(accounts);
+        await db.statements.bulkAdd(statements);
+        await db.transactions.bulkAdd(transactions);
+        await db.transferLinks.bulkAdd(links);
+        await db.transferProposals.bulkAdd(proposals);
+        await db.valuations.bulkAdd(valuations);
+        await db.pots.add(pot);
+        await db.tags.add({
+          id: "demo-home",
+          name: "Home project",
+          colour: "#A99BD6",
+          archived: false,
+          isDemo: true,
+        });
+        await db.recurringSeries.add(series);
+        for (const rate of rates) {
+          // A demonstration rate must not replace a rate already used by real accounts.
+          if (
+            !(await db.fxRates
+              .where("[base+quote+date]")
+              .equals([rate.base, rate.quote, rate.date])
+              .first())
+          )
+            await db.fxRates.add(rate);
+        }
+      },
+    );
   if (!openIsolatedLedger) return seed();
   return db.transaction("rw", db.tables, async () => {
-    const alreadyExists = await currentLedger() === "demo" || await db.ledgerArchives.where(":id").equals("demo").count() > 0;
+    const alreadyExists =
+      (await currentLedger()) === "demo" ||
+      (await db.ledgerArchives.where(":id").equals("demo").count()) > 0;
     await activateLedger("demo");
-    return alreadyExists ? {result: undefined, changeId: ""} : seed();
+    return alreadyExists ? { result: undefined, changeId: "" } : seed();
   });
 }
 

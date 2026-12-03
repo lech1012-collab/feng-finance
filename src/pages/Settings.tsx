@@ -69,7 +69,7 @@ import {
 import { parseMoney, decimalMoney, money } from "../domain/money";
 import { matches } from "../categorization/engine";
 import { saveRule, deleteRule } from "../storage/rules";
-import { formatDateRange } from "../domain/dates";
+import { formatDateRange, localIsoDate } from "../domain/dates";
 import { backupErrorMessage } from "../storage/backup-error";
 import {
   BackupFileTooLargeError,
@@ -310,7 +310,7 @@ export default function Settings({
                   download(
                     await exportCsv(),
                     "text/csv",
-                    `feng-finance-transactions-${new Date().toISOString().slice(0, 10)}.csv`,
+                    `feng-finance-transactions-${localIsoDate()}.csv`,
                   ),
                 "CSV export ready.",
               )

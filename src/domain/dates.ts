@@ -129,3 +129,10 @@ export function formatLocalDateTime(value: string) {
     })
     .replace(/\bSept\b/g, "Sep");
 }
+
+/** The calendar date on this device. Financial "today" checks (future-dated
+ * balances, month in progress) must follow the user's clock, not UTC: during
+ * British Summer Time UTC is still on the previous day until 01:00. */
+export function localIsoDate(now = new Date()) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}

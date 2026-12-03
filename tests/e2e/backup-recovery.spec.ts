@@ -98,9 +98,9 @@ test("a fresh backup link allows cancellation and Welcome restores an encrypted 
   await expect(
     page.getByRole("dialog", { name: "Welcome to Feng" }),
   ).toBeVisible();
-  await (await choose()).setFiles(
-    uploaded(protectedBackup, "synthetic-backup.feng"),
-  );
+  await (
+    await choose()
+  ).setFiles(uploaded(protectedBackup, "synthetic-backup.feng"));
   await password.fill("synthetic recovery passphrase");
   await unlock.getByRole("button", { name: "Unlock and preview" }).click();
   await confirmRestore(page);

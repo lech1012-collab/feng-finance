@@ -126,7 +126,9 @@ for (const layout of [
             box.bottom - 1,
           );
           if (!link.contains(hit)) return "action is covered at its lower edge";
-          const dock = document.querySelector(".mobile-navigation")?.getBoundingClientRect();
+          const dock = document
+            .querySelector(".mobile-navigation")
+            ?.getBoundingClientRect();
           if (dock?.height && box.bottom > dock.top + 1)
             return "action extends behind the tab bar";
           return "fully reachable";

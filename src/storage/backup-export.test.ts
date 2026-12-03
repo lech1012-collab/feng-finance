@@ -1,6 +1,12 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "./database";
-import { clearLocalData, createBackup, exportBackupFile, markBackupExported, validateBackup } from "./backup";
+import {
+  clearLocalData,
+  createBackup,
+  exportBackupFile,
+  markBackupExported,
+  validateBackup,
+} from "./backup";
 import { activateLedger } from "./ledgers";
 import { loadDemo } from "./demo";
 
@@ -40,7 +46,9 @@ describe("backup export traceability", () => {
     const backup = await createBackup();
     await db.statements.add({ ...backup.statements[0], id: "newer-statement" });
     await markBackupExported(backup);
-    expect((await db.settings.get("backup:importsSinceExport"))?.value).toBe("1");
+    expect((await db.settings.get("backup:importsSinceExport"))?.value).toBe(
+      "1",
+    );
     await activateLedger("demo");
     await markBackupExported(backup);
     expect(await db.settings.get("backup:lastExportAt")).toBeUndefined();

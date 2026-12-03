@@ -7,7 +7,7 @@ import { currentLedger } from "../storage/ledgers";
 import { auditedMutation, undoChange } from "../storage/audit";
 import { currencyPrecision } from "../domain/money";
 import { downloadEcbRates, workingDayAge } from "../analytics/fx";
-import { formatUkDate } from "../domain/dates";
+import { formatUkDate, localIsoDate } from "../domain/dates";
 import { localToday } from "../analytics/reminders";
 import { convertMinor } from "../analytics/fx";
 import { Toast } from "./Toast";
@@ -115,7 +115,7 @@ export function CurrencySetting() {
   const [from, setFrom] = useState("EUR");
   const [to, setTo] = useState("GBP");
   const [rate, setRate] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(localIsoDate());
   const run = async (
     operation: () => Promise<{ changeId: string }>,
     message: string,

@@ -1302,8 +1302,8 @@ export default function ImportPage({
               </button>
             </div>
             <p hidden={!batch.attention.length}>
-              Resolve the statements needing attention, or leave them out.
-              Ready statements will be included when you confirm.
+              Resolve the statements needing attention, or leave them out. Ready
+              statements will be included when you confirm.
             </p>
             <button
               hidden={!batch.attention.length}

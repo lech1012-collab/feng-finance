@@ -10,8 +10,11 @@ const paths = [
     "public/ocr/eng.traineddata.gz",
   ],
 ];
+// The .wasm.js builds embed their WebAssembly binary and are the only files
+// tesseract.js loads from corePath. Copying the separate .wasm binaries only
+// added ~5.7 MB to the service-worker precache on every install.
 for (const name of await readdir("node_modules/tesseract.js-core"))
-  if (/^tesseract-core-(?:simd-)?lstm\.wasm(?:\.js)?$/.test(name))
+  if (/^tesseract-core-(?:simd-)?lstm\.wasm\.js$/.test(name))
     paths.push([
       join("node_modules/tesseract.js-core", name),
       join("public/ocr", name),

@@ -13,7 +13,6 @@ import {
   categorySpending,
   propertyFlow,
   monthlySeries,
-  comparisons,
   recurring,
 } from "../analytics/calculations";
 import { transaction } from "../tests/helpers";
@@ -162,26 +161,6 @@ describe("financial aggregation", () => {
     expect(series[0].net).toBe(0);
     expect(series[5].net).toBe(639755);
   });
-  it("compares with months that contain data", () => {
-    const t = [
-      transaction({
-        date: "2026-08-01",
-        categoryId: "shopping",
-        amount: -10000,
-      }),
-      transaction({
-        date: "2026-09-01",
-        categoryId: "shopping",
-        amount: -15000,
-      }),
-    ];
-    const c = comparisons(t, defaultCategories, "2026-09", "GBP");
-    expect(c.average).toBe(10000);
-    expect(c.difference).toBe(5000);
-    expect(c.items[0].change).toBe(50);
-    expect(c.text).toContain("£50.00 higher");
-    expect(c.sampleMonths).toBe(1);
-  });
   it("requires recurrence evidence", () => {
     const r = ["2026-06-01", "2026-07-01", "2026-08-01"].map((date, i) =>
       transaction({ id: String(i), date, merchant: "NETFLIX", amount: -1299 }),
@@ -210,23 +189,6 @@ it("preserves exact CSV decimals and rejects intermediate overflow", () => {
   );
   expect(() => safeSum([Number.MAX_SAFE_INTEGER, 2, -2])).toThrow();
   expect(money(-0)).toBe("£0.00");
-});
-it("reports a meaningful category decrease even when current spend is zero", () => {
-  const items = [
-    transaction({
-      date: "2026-08-01",
-      amount: -15000,
-      categoryId: "transport",
-    }),
-    transaction({
-      date: "2026-09-01",
-      amount: -10000,
-      categoryId: "groceries",
-    }),
-  ];
-  const c = comparisons(items, defaultCategories, "2026-09", "GBP");
-  expect(c.items.find((c) => c.id === "transport")?.difference).toBe(-15000);
-  expect(c.text).toContain("Lower Transport spending");
 });
 it("formats every accepted minor unit exactly, including extremes and tiny signs", () => {
   expect(money(Number.MAX_SAFE_INTEGER)).toBe("£90,071,992,547,409.91");

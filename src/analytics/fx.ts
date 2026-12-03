@@ -91,15 +91,6 @@ function resolveRate(
     key = `${pair}:${date}`;
   if (index.resolved.has(key)) return index.resolved.get(key);
   const direct = previous(index.direct.get(pair) ?? [], date, (r) => r.date);
-  if (direct) {
-    const value: ResolvedRate = {
-      rate: fraction(direct.rate),
-      asOf: direct.date,
-      source: "manual",
-    };
-    index.resolved.set(key, value);
-    return value;
-  }
   let entries = index.crosses.get(pair);
   if (!entries) {
     entries = [];
@@ -130,7 +121,14 @@ function resolveRate(
     }
     index.crosses.set(pair, entries);
   }
-  const value = previous(entries, date, (r) => r.asOf);
+  const cross = previous(entries, date, (r) => r.asOf);
+  // The most recent observation wins. A manual pair rate still wins on its own
+  // date (or when no newer official rate exists), but an old manual rate never
+  // overrides a newer ECB rate for later transactions.
+  const value: ResolvedRate | undefined =
+    direct && (!cross || direct.date >= cross.asOf)
+      ? { rate: fraction(direct.rate), asOf: direct.date, source: "manual" }
+      : cross;
   index.resolved.set(key, value);
   return value;
 }

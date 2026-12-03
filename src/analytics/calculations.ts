@@ -1,7 +1,7 @@
 import { categoryColor } from "../domain/palette";
 import type { Category, Transaction } from "../domain/models";
-import { monthOffset, monthBounds } from "../domain/dates";
-import { money, safeSum, currencyPrecision } from "../domain/money";
+import { monthOffset } from "../domain/dates";
+import { safeSum } from "../domain/money";
 import { financialType } from "../domain/transaction-type";
 import { effectiveTransactions } from "./effective-transactions";
 export function cashFlow(transactions: Transaction[], currency: string) {
@@ -80,88 +80,6 @@ export function monthlySeries(
     };
   });
 }
-export function comparableMonths(
-  transactions: Transaction[],
-  a: string,
-  b: string,
-  currency: string,
-) {
-  const accounts = (month: string) =>
-    new Set(
-      transactions
-        .filter((t) => t.currency === currency && t.date.startsWith(month))
-        .map((t) => t.accountId),
-    );
-  const current = accounts(a),
-    previous = accounts(b);
-  return (
-    current.size > 0 &&
-    current.size === previous.size &&
-    [...current].every((id) => previous.has(id))
-  );
-}
-export function comparisons(
-  transactions: Transaction[],
-  categories: Category[],
-  month: string,
-  currency: string,
-) {
-  transactions = effectiveTransactions(transactions);
-  const current = categorySpending(
-    transactions.filter((t) => t.date.startsWith(month)),
-    categories,
-    currency,
-  );
-  const previous = Array.from({ length: 6 }, (_, i) =>
-    monthOffset(month, -i - 1),
-  ).filter((m) => comparableMonths(transactions, month, m, currency));
-  if (!previous.length)
-    return {
-      items: [],
-      average: 0,
-      difference: 0,
-      sampleMonths: 0,
-      text: "Add previous statements for the same accounts to see a fair spending comparison.",
-    };
-  const historical = categorySpending(
-    transactions.filter((t) => previous.includes(t.date.slice(0, 7))),
-    categories,
-    currency,
-  );
-  const comparisonCategories = [
-    ...current,
-    ...historical
-      .filter((h) => !current.some((c) => c.id === h.id))
-      .map((h) => ({ ...h, amount: 0, percent: 0 })),
-  ];
-  const items = comparisonCategories
-    .map((c) => {
-      const average = Math.round(
-        (historical.find((p) => p.id === c.id)?.amount ?? 0) / previous.length,
-      );
-      const difference = c.amount - average;
-      return {
-        ...c,
-        average,
-        difference,
-        change: average ? (difference / average) * 100 : undefined,
-      };
-    })
-    .filter(
-      (c) =>
-        Math.abs(c.difference) >= 25 * 10 ** currencyPrecision(currency) &&
-        (c.change === undefined || Math.abs(c.change) >= 10),
-    )
-    .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
-  const average = Math.round(
-    safeSum(historical.map((t) => t.amount)) / previous.length,
-  );
-  const difference = safeSum(current.map((t) => t.amount)) - average;
-  const increases = items.filter((c) => c.difference > 0).slice(0, 2);
-  const decrease = items.find((c) => c.difference < 0);
-  const text = `Your spending is ${money(Math.abs(difference), currency)} ${difference >= 0 ? "higher" : "lower"} than your average across ${previous.length} previous month${previous.length === 1 ? "" : "s"} with data.${increases.length ? " The largest increases are " + increases.map((c) => `${c.name} (${money(c.difference, currency, true)})`).join(" and ") + "." : ""}${decrease ? " Lower " + decrease.name + " spending (" + money(decrease.difference, currency, true) + ") offsets some of the change." : ""}`;
-  return { items, average, difference, sampleMonths: previous.length, text };
-}
 export function recurring(transactions: Transaction[], currency: string) {
   const groups = new Map<string, Transaction[]>();
   for (const t of effectiveTransactions(transactions))
@@ -198,17 +116,4 @@ export function recurring(transactions: Transaction[], currency: string) {
         : [];
     })
     .sort((a, b) => b.amount - a.amount);
-}
-
-/** A dated snapshot must reach the month end (or today for a month still in progress). */
-export function statementIsCurrent(
-  end: string | undefined,
-  month: string,
-  today = new Date().toISOString().slice(0, 10),
-) {
-  const lastDay = new Date(Date.parse(monthBounds(month)[1]) - 86400000)
-    .toISOString()
-    .slice(0, 10);
-  const target = lastDay < today ? lastDay : today;
-  return !!end && end >= target && end >= monthBounds(month)[0];
 }

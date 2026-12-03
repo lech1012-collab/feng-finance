@@ -1,13 +1,13 @@
 import { reconciliationTolerance } from "../domain/reconcile";
 import type { Account, Statement, Transaction } from "../domain/models";
-import { monthBounds, monthOffset } from "../domain/dates";
+import { monthBounds, monthOffset, localIsoDate } from "../domain/dates";
 import { safeSum } from "../domain/money";
-import { statementBalanceDate } from "./statement-balances";
+import { statementBalanceDate, statementRowsById } from "./statement-balances";
 export function accountSnapshot(
   account: Account,
   statements: Statement[],
   month: string,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const cutoff = monthBounds(month)[1];
   const statement = statements
@@ -120,34 +120,6 @@ export function balanceOverview(
     comparisons,
   };
 }
-export function balanceHistory(
-  accounts: Account[],
-  statements: Statement[],
-  month: string,
-  currency: string,
-  count = 12,
-) {
-  const scoped = accounts.filter((a) => a.currency === currency);
-  return Array.from({ length: count }, (_, i) => {
-    const m = monthOffset(month, i - count + 1);
-    const snapshots = scoped.map((a) => accountSnapshot(a, statements, m));
-    return {
-      month: m,
-      label: new Date(`${m}-01T12:00:00Z`).toLocaleDateString("en-GB", {
-        month: "short",
-        timeZone: "UTC",
-      }),
-      total:
-        snapshots.length && snapshots.every((s) => s.reliable)
-          ? safeSum(snapshots.map((s) => s.balance!))
-          : null,
-      balances: Object.fromEntries(
-        snapshots.map((s, i) => [`account${i}`, s.reliable ? s.balance : null]),
-      ) as Record<string, number | null>,
-    };
-  });
-}
-
 const dayMilliseconds = 86_400_000;
 const dateStamp = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const dateString = (stamp: number) =>
@@ -172,7 +144,7 @@ export function datedBalanceHistory(
   month: string,
   currency: string,
   period: number,
-  today = new Date().toISOString().slice(0, 10),
+  today = localIsoDate(),
 ) {
   const scoped = accounts.filter((a) => a.currency === currency);
   const accountIds = new Set(scoped.map((a) => a.id));
@@ -201,13 +173,9 @@ export function datedBalanceHistory(
     startMonth.getUTCMonth(),
     Math.min(endDate.getUTCDate(), lastDay),
   );
-  const rows = new Map<string, Transaction[]>();
-  for (const t of transactions) {
-    if (!accountIds.has(t.accountId) || t.currency !== currency) continue;
-    const existing = rows.get(t.statementId) ?? [];
-    existing.push(t);
-    rows.set(t.statementId, existing);
-  }
+  // Rows are checked against their own statement below, so grouping does not
+  // pre-filter by account or currency: a misassigned row must fail the check.
+  const rows = statementRowsById(transactions);
   const values = new Map<string, Map<number, number | null>>();
   // Transient chart provenance: a printed closing observation alone cannot
   // establish the intervening daily path, even beside another closing date.

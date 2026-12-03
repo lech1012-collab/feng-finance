@@ -9,6 +9,7 @@ import {
   completeMapping,
   type GenericImportReviewProps,
 } from "./generic-review-view";
+import { isCreditCardType } from "../domain/account-type";
 export function GenericColumnMapping({
   result,
   busy,
@@ -23,7 +24,7 @@ export function GenericColumnMapping({
   const [mapping, setMapping] = useState(() => initialMapping(result));
   const [name, setName] = useState(() =>
     result.parsed
-      ? `${result.parsed.institution} ${result.parsed.accountType === "credit" ? "credit card" : "current account"}`
+      ? `${result.parsed.institution} ${isCreditCardType(result.parsed.accountType) ? "credit card" : "current account"}`
       : "Current account statement",
   );
   const [columnIndex, setColumnIndex] = useState(0);

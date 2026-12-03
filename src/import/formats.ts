@@ -6,6 +6,7 @@ import type {
 import { isoDate, parseDate } from "../domain/dates";
 import { currencyPrecision, parseMoney, safeSum } from "../domain/money";
 import { normalizeDescription, normalizeMerchant } from "../domain/normalize";
+import { isCreditCardType } from "../domain/account-type";
 
 export const STATEMENT_FILE_ACCEPT =
   "application/pdf,.pdf,text/csv,.csv,.ofx,.qfx,.qif";
@@ -43,7 +44,7 @@ export function csvBalanceConvention(
 ): NonNullable<CsvMapping["balanceDirection"]> {
   return (
     mapping.balanceDirection ??
-    (mapping.accountType === "credit" &&
+    (isCreditCardType(mapping.accountType) &&
     mapping.amountDirection === "purchases-positive"
       ? "debt-positive"
       : "financial")

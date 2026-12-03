@@ -98,7 +98,10 @@ async function privateInstalledApp(page: Page, host: LocalHost) {
       parentWorker: keys.some((url) => /ocr-runtime\.worker.*\.js/.test(url)),
       ocrWorker: keys.some((url) => /\/ocr\/worker\.min\.js/.test(url)),
       language: keys.some((url) => /\/ocr\/eng\.traineddata\.gz/.test(url)),
-      wasm: keys.some((url) => /\/ocr\/.*\.wasm/.test(url)),
+      wasm: keys.some((url) =>
+        /\/ocr\/tesseract-core-simd-lstm\.wasm\.js(?:\?|$)/.test(url),
+      ),
+      unusedBinary: keys.some((url) => /\/ocr\/[^?]*\.wasm(?:\?|$)/.test(url)),
     };
   });
   expect(assets).toEqual({
@@ -107,6 +110,7 @@ async function privateInstalledApp(page: Page, host: LocalHost) {
     ocrWorker: true,
     language: true,
     wasm: true,
+    unusedBinary: false,
   });
   await host.stop();
   // A real unavailable origin preserves Safari's normal blob URL behavior.

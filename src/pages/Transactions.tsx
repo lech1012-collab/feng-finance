@@ -90,6 +90,7 @@ import {
   categorySuggestions,
   categorySuggestionReason,
 } from "../categorization/suggestions";
+import { isCreditCardType } from "../domain/account-type";
 export default function Transactions({
   month,
   currency,
@@ -221,8 +222,8 @@ export default function Transactions({
     const pairIds = new Set(
       items.flatMap((t) => (t.transferPairId ? [t.transferPairId] : [])),
     );
-    const cardAccounts = accounts.filter(
-      (a) => a.accountType === "credit" || a.accountType === "credit_card",
+    const cardAccounts = accounts.filter((a) =>
+      isCreditCardType(a.accountType),
     );
     const transferCounterparts =
       transferFilter && pairIds.size
@@ -948,7 +949,7 @@ export default function Transactions({
             const balance = wallet ? wallet.valueMinor : snapshot.balance;
             const date = wallet ? wallet.date : snapshot.asOfDate;
             const reported = balance !== undefined;
-            const card = ["credit", "credit_card"].includes(a.accountType);
+            const card = isCreditCardType(a.accountType);
             const value = reported
               ? money(card ? Math.abs(balance) : balance, a.currency)
               : "Unknown";
