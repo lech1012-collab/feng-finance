@@ -13,7 +13,11 @@ import { financialType } from "../domain/transaction-type";
 import { cashFlow, categorySpending } from "./calculations";
 import { monthCoverage } from "./coverage";
 import { effectiveTransactions } from "./effective-transactions";
-import { projectedReportingTransactions } from "./fx";
+import { convertMinor, projectedReportingTransactions } from "./fx";
+import {
+  statementBalanceDate,
+  statementBalanceEvidence,
+} from "./statement-balances";
 import { netWorthOverview } from "./net-worth";
 import { detectSubscriptions } from "./subscriptions";
 
@@ -70,6 +74,62 @@ const dayBefore = (date: string) =>
     .toISOString()
     .slice(0, 10);
 
+/**
+ * Net worth on `date` across every included account, in the reporting
+ * currency, or undefined unless every account is complete on that date: a
+ * statement balance must still reconcile against its stored rows (not only
+ * carry a saved flag), manual valuations must be current, and every foreign
+ * balance needs a rate.
+ */
+export function verifiedNetWorth(
+  accounts: Account[],
+  statements: Statement[],
+  valuations: ManualValuation[],
+  transactions: Transaction[],
+  rates: FxRate[],
+  currency: string,
+  date: string,
+  today: string,
+) {
+  const included = accounts.filter((a) => a.includeInNetWorth !== false);
+  if (!included.length) return undefined;
+  const values: number[] = [];
+  for (const code of new Set(included.map((a) => a.currency))) {
+    const overview = netWorthOverview(
+      included,
+      statements,
+      valuations,
+      date,
+      code,
+      transactions,
+    );
+    for (const item of overview.items) {
+      if (!item.complete || item.value === undefined) return undefined;
+      if (item.source === "statement") {
+        const statement = statements.find(
+          (s) =>
+            s.accountId === item.account.id &&
+            statementBalanceDate(s) === item.date &&
+            s.closingBalance === item.value,
+        );
+        if (
+          !statement ||
+          statementBalanceEvidence(
+            statement,
+            transactions.filter((t) => t.statementId === statement.id),
+            today,
+          ).status !== "reconciled"
+        )
+          return undefined;
+      }
+      const converted = convertMinor(item.value, code, currency, date, rates);
+      if (!converted) return undefined;
+      values.push(converted.amount);
+    }
+  }
+  return safeSum(values);
+}
+
 export interface YearReview {
   period: YearPeriod;
   inProgress: boolean;
@@ -85,7 +145,8 @@ export interface YearReview {
     percent: number;
   }[];
   biggestMonth?: { month: string; expenses: number };
-  recurring: { total: number; count: number };
+  /** `total` is undefined when a foreign recurring payment has no rate. */
+  recurring: { total?: number; count: number; converted: boolean };
   netWorth?: { start: number; end: number; change: number };
   months: { total: number; complete: number };
   missingRates: number;
@@ -151,17 +212,24 @@ export function yearInReview({
     (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
   )[0];
 
-  // Recurring charges actually paid in the period, in the reporting currency.
-  const subscriptions = detectSubscriptions(
-    transactions,
-    settings,
-    currency,
-    through,
-  ).filter((s) => s.status !== "ignore");
+  // Recurring charges actually paid in the period, detected in each billing
+  // currency and converted on each payment date.
+  const billing = [...new Set(transactions.map((t) => t.currency))];
+  const subscriptions = billing
+    .flatMap((code) =>
+      detectSubscriptions(transactions, settings, code, through),
+    )
+    .filter((s) => s.status !== "ignore");
   const paid = subscriptions.flatMap((s) => s.charges.filter(inRange));
+  const convertedPaid = paid.map(
+    (t) => convertMinor(t.amount, t.currency, currency, t.date, rates)?.amount,
+  );
   const recurring = {
-    total: -safeSum(paid.map((t) => t.amount)),
+    total: convertedPaid.some((v) => v === undefined)
+      ? undefined
+      : -safeSum(convertedPaid.map((v) => v!)),
     count: subscriptions.filter((s) => s.charges.some(inRange)).length,
+    converted: paid.some((t) => t.currency !== currency),
   };
 
   // Statement coverage by calendar month, up to the month containing `through`.
@@ -189,32 +257,29 @@ export function yearInReview({
       complete++;
   }
 
-  const startWorth = netWorthOverview(
+  const startWorth = verifiedNetWorth(
     accounts,
     statements,
     valuations,
+    transactions,
+    rates,
+    currency,
     dayBefore(period.from),
-    currency,
-    transactions,
+    today,
   );
-  const endWorth = netWorthOverview(
+  const endWorth = verifiedNetWorth(
     accounts,
     statements,
     valuations,
-    through,
-    currency,
     transactions,
+    rates,
+    currency,
+    through,
+    today,
   );
   const netWorth =
-    startWorth.complete &&
-    endWorth.complete &&
-    startWorth.total !== undefined &&
-    endWorth.total !== undefined
-      ? {
-          start: startWorth.total,
-          end: endWorth.total,
-          change: endWorth.total - startWorth.total,
-        }
+    startWorth !== undefined && endWorth !== undefined
+      ? { start: startWorth, end: endWorth, change: endWorth - startWorth }
       : undefined;
 
   return {

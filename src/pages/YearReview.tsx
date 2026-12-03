@@ -91,8 +91,9 @@ export default function YearReview({ currency }: { currency: string }) {
               detected, excluding any you chose to ignore.
             </p>
             <p>
-              Net worth change appears only when every included account has a
-              verified balance at both the start and the end of the period.
+              Net worth change appears only when every included account, in
+              every currency, has a verified balance at both the start and the
+              end of the period.
             </p>
             <p>Everything is calculated on this device.</p>
           </ContextHelp>
@@ -205,7 +206,14 @@ export default function YearReview({ currency }: { currency: string }) {
             <div>
               <small>Subscriptions and bills</small>
               <strong className="amount">
-                {money(review.recurring.total, currency)}
+                {review.recurring.total === undefined
+                  ? "Rates needed"
+                  : money(
+                      review.recurring.total,
+                      currency,
+                      false,
+                      review.recurring.converted,
+                    )}
               </strong>
               <span>
                 across {review.recurring.count} recurring charge

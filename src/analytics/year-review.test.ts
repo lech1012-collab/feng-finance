@@ -141,10 +141,103 @@ describe("year in review", () => {
       2026,
       "2026-12-03",
     );
-    expect(r.recurring).toEqual({ total: 3297, count: 1 });
+    expect(r.recurring).toEqual({ total: 3297, count: 1, converted: false });
   });
 
   it("reports no data for an empty year", () => {
     expect(review(rows, "calendar", 2024, "2026-12-03").hasData).toBe(false);
+  });
+});
+
+describe("year in review across currencies", () => {
+  const usdNetflix = (date: string) =>
+    row(date, -1500, {
+      currency: "USD",
+      merchant: "NETFLIX",
+      description: "NETFLIX",
+      categoryId: "subscriptions",
+    });
+  const rates = [
+    {
+      id: "r1",
+      date: "2026-01-01",
+      base: "USD",
+      quote: "GBP",
+      rate: "0.8",
+      source: "manual" as const,
+    },
+  ];
+  const base = {
+    categories,
+    accounts: [accounts[0]],
+    statements: [],
+    valuations: [],
+    settings: [],
+    currency: "GBP",
+    period: yearPeriod("calendar", 2026),
+    today: "2026-12-03",
+  };
+  const subs = [
+    usdNetflix("2025-12-15"),
+    usdNetflix("2026-01-15"),
+    usdNetflix("2026-02-15"),
+    usdNetflix("2026-03-15"),
+  ];
+
+  it("converts recurring payments billed in another currency", () => {
+    const r = yearInReview({ ...base, transactions: subs, rates });
+    // 3 × $15.00 at 0.8 = £36.00
+    expect(r.recurring).toEqual({ total: 3600, count: 1, converted: true });
+  });
+
+  it("withholds the recurring total rather than dropping a payment without a rate", () => {
+    const r = yearInReview({ ...base, transactions: subs, rates: [] });
+    expect(r.recurring.total).toBeUndefined();
+    expect(r.recurring.count).toBe(1);
+  });
+
+  it("withholds net worth change when any included account in any currency is unknown", () => {
+    const house = {
+      ...accounts[0],
+      id: "house",
+      tracking: "manual" as const,
+      accountType: "property" as const,
+      currency: "GBP",
+    };
+    const flat = { ...house, id: "flat", currency: "USD" };
+    const valuations = [
+      {
+        id: "v1",
+        accountId: "house",
+        date: "2025-12-01",
+        valueMinor: 40000000,
+      },
+      {
+        id: "v2",
+        accountId: "house",
+        date: "2026-12-01",
+        valueMinor: 42000000,
+      },
+    ];
+    const known = yearInReview({
+      ...base,
+      accounts: [house],
+      valuations,
+      transactions: [row("2026-02-01", -100)],
+      rates,
+    });
+    expect(known.netWorth).toEqual({
+      start: 40000000,
+      end: 42000000,
+      change: 2000000,
+    });
+    const withForeign = yearInReview({
+      ...base,
+      accounts: [house, flat],
+      valuations,
+      transactions: [row("2026-02-01", -100)],
+      rates,
+    });
+    expect(withForeign.netWorth).toBeUndefined();
   });
 });
