@@ -1,0 +1,71 @@
+.ways-to-save {
+  display: grid;
+  gap: 8px;
+}
+.ways-to-save-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+}
+.ways-to-save-row {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+.ways-to-save-more {
+  justify-self: start;
+}
+.ways-to-save-detail {
+  display: grid;
+  gap: 16px;
+}
+.ways-to-save-detail p {
+  margin: 0;
+}
+.ways-to-save-figure {
+  display: grid;
+  gap: 4px;
+}
+.ways-to-save-figure strong {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.ways-to-save-figure small,
+.ways-to-save-compare small,
+.ways-to-save-basis {
+  color: var(--muted);
+}
+.ways-to-save-basis summary {
+  cursor: pointer;
+  color: var(--ink);
+}
+.ways-to-save-basis p {
+  margin-top: 8px;
+}
+.ways-to-save-compare {
+  display: grid;
+  gap: 8px;
+}
+.ways-to-save-compare .button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.ways-to-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ways-to-save-size {
+  display: grid;
+  gap: 8px;
+}
+.ways-to-save-size small {
+  color: var(--muted);
+}
