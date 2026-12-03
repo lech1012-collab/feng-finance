@@ -59,6 +59,8 @@ import {
   reportingPeriodLabel,
 } from "../domain/period";
 import { QualifiedFigure } from "../components/QualifiedFigure";
+import { WaysToSave } from "../components/WaysToSave";
+import { readHomeSize, waysToSave } from "../analytics/savings";
 
 export default function Home({
   month,
@@ -432,6 +434,14 @@ export default function Home({
       ? [{ kind: "subscriptions", account: undefined }]
       : []),
   ];
+  // Ways to save looks back a year from today, not from the month on screen.
+  const savings = waysToSave({
+    transactions: data.transactions,
+    accounts: data.accounts,
+    statements: data.statements,
+    settings: data.settings,
+    today,
+  });
   const monthName = new Date(`${month}-01T12:00:00Z`).toLocaleDateString(
     "en-GB",
     { month: "long", timeZone: "UTC" },
@@ -798,7 +808,7 @@ export default function Home({
         )}
       </section>
 
-      {todo.length > 0 && (
+      {(todo.length > 0 || savings.length > 0) && (
         <section className="card home-todos">
           <div className="section-heading">
             <h2>To do</h2>
@@ -833,21 +843,24 @@ export default function Home({
               )}
             </Link>
           ))}
+          <WaysToSave items={savings} homeSize={readHomeSize(data.settings)} />
         </section>
       )}
 
-      {todo.length === 0 && coverage.incompleteAccountIds.length === 0 && (
-        <section className="card home-todos">
-          <h2>All sorted</h2>
-          <Link
-            to={`/review?month=${month}`}
-            state={{ returnTo: "/" }}
-            className="button"
-          >
-            Review month
-          </Link>
-        </section>
-      )}
+      {todo.length === 0 &&
+        savings.length === 0 &&
+        coverage.incompleteAccountIds.length === 0 && (
+          <section className="card home-todos">
+            <h2>All sorted</h2>
+            <Link
+              to={`/review?month=${month}`}
+              state={{ returnTo: "/" }}
+              className="button"
+            >
+              Review month
+            </Link>
+          </section>
+        )}
       {(() => {
         const period = seasonalYearReview(today);
         if (
