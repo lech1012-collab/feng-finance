@@ -190,59 +190,85 @@ function PositionSnapshot({
     valuations,
   );
   const setAside = potSummary.setAsideMinor;
-  const spendable =
-    leftToSpendContext && asOf === today
-      ? leftToSpend({
+  // Left to spend is always about today, even while an earlier month is
+  // selected, so it reads balances and pots as of today.
+  const nowItems =
+    leftToSpendContext && asOf !== today ? snapshot(today) : items;
+  const nowCards = nowItems.filter(
+    (i) =>
+      i.account.tracking !== "manual" &&
+      liabilityTypes.has(i.account.accountType),
+  );
+  const nowCardDebt = nowCards.every(
+    (i) => i.value !== undefined && i.balanceVerified,
+  )
+    ? safeSum(nowCards.map((i) => Math.max(0, -i.value!)))
+    : undefined;
+  const nowPots =
+    leftToSpendContext && asOf !== today
+      ? potsOverview(
+          pots,
+          accounts,
+          statements,
+          transactions,
+          currency,
           today,
-          periodEnd: leftToSpendContext.periodEnd,
-          cash: items
-            .filter((i) => i.account.accountType === "current")
-            .map((i) => ({
-              value: i.value,
-              date: i.observed,
-              verified: i.balanceVerified,
-            })),
-          cardDebt,
-          upcoming: leftToSpendContext.upcoming.map((p) => ({
-            date: p.date,
-            amount: p.amount,
-            merchant: p.merchant,
+          rates,
+          valuations,
+        )
+      : potSummary;
+  const spendable = leftToSpendContext
+    ? leftToSpend({
+        today,
+        periodEnd: leftToSpendContext.periodEnd,
+        cash: nowItems
+          .filter((i) => i.account.accountType === "current")
+          .map((i) => ({
+            value: i.value,
+            date: i.observed,
+            verified: i.balanceVerified,
           })),
-          pots: potSummary.items.map((item) => {
-            const { pot, progress } = item;
-            const paidIn = pot.linkedAccountId
-              ? safeSum(
-                  transactions
-                    .filter(
-                      (t) =>
-                        t.accountId === pot.linkedAccountId &&
-                        t.amount > 0 &&
-                        t.currency === pot.currency &&
-                        t.date >= leftToSpendContext.periodStart &&
-                        t.date <= today,
-                    )
-                    .map((t) => t.amount),
-                )
-              : undefined;
-            const due = potSavingDue({
-              monthlyMinor: progress.monthlyMinor,
-              remainingMinor: progress.remainingMinor,
-              contributionConfirmed: pot.contributions.some(
-                (c) => c.month === today.slice(0, 7),
-              ),
-              paidInMinor: paidIn,
-            });
-            return {
-              name: pot.name,
-              amount:
-                due === 0
-                  ? 0
-                  : convertMinor(due, pot.currency, currency, today, rates)
-                      ?.amount,
-            };
-          }),
-        })
-      : undefined;
+        cardDebt: nowCardDebt,
+        upcoming: leftToSpendContext.upcoming.map((p) => ({
+          date: p.date,
+          amount: p.amount,
+          merchant: p.merchant,
+        })),
+        pots: nowPots.items.map((item) => {
+          const { pot, progress } = item;
+          const paidIn = pot.linkedAccountId
+            ? safeSum(
+                transactions
+                  .filter(
+                    (t) =>
+                      t.accountId === pot.linkedAccountId &&
+                      t.amount > 0 &&
+                      t.currency === pot.currency &&
+                      t.date >= leftToSpendContext.periodStart &&
+                      t.date <= today,
+                  )
+                  .map((t) => t.amount),
+              )
+            : undefined;
+          const due = potSavingDue({
+            monthlyMinor: progress.monthlyMinor,
+            remainingMinor: progress.remainingMinor,
+            contributionConfirmed: pot.contributions.some(
+              (c) => c.month === today.slice(0, 7),
+            ),
+            paidInMinor: paidIn,
+          });
+          return {
+            name: pot.name,
+            amount:
+              due === 0
+                ? 0
+                : convertMinor(due, pot.currency, currency, today, rates)
+                    ?.amount,
+          };
+        }),
+      })
+    : undefined;
   const hasCurrentAccount = accounts.some(
     (a) => a.accountType === "current" && a.includeInNetWorth !== false,
   );

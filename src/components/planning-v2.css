@@ -214,22 +214,23 @@
   display: grid;
   gap: 0.25rem;
 }
-.budget-suggestions label {
-  display: grid;
-  grid-template-columns: auto auto 1fr auto;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 44px;
+.app .budget-suggestions label {
   padding: 0.35rem 0;
   border-bottom: 1px solid var(--border, rgba(127, 127, 127, 0.2));
 }
-.budget-suggestions input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
-  margin: 0;
+.budget-suggestion-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.budget-suggestion-row > strong {
+  margin-inline-start: auto;
+  white-space: nowrap;
 }
 .budget-suggestion-name {
   display: grid;
+  flex: 1;
   gap: 0.1rem;
   min-width: 0;
 }

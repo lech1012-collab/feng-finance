@@ -577,16 +577,19 @@ export default function Home({
         month={month}
         currency={currency}
         leftToSpendContext={
-          month === periodMonth(today, data.settings, data.transactions)
+          // Shown on the current period and the one before it, which is
+          // what Home opens on while the latest statement is last month's.
+          month >=
+          monthOffset(periodMonth(today, data.settings, data.transactions), -1)
             ? {
                 upcoming: forecast.upcoming,
                 periodStart: reportingPeriod(
-                  month,
+                  periodMonth(today, data.settings, data.transactions),
                   data.settings,
                   data.transactions,
                 )[0],
                 periodEnd: reportingPeriod(
-                  month,
+                  periodMonth(today, data.settings, data.transactions),
                   data.settings,
                   data.transactions,
                 )[1],

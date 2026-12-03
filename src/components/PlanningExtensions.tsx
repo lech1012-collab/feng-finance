@@ -934,8 +934,11 @@ export function MonthlyBudgetsPanel({
                     Based on what you typically spent in the last{" "}
                     {suggestions[0].monthsUsed} months with statements, rounded
                     up to the next{" "}
-                    {money(5 * 10 ** currencyPrecision(currency), currency)}.
-                    Untick any you don't want. You can change amounts later.
+                    {money(
+                      5 * 10 ** currencyPrecision(currency),
+                      currency,
+                    ).replace(/[.,]0+$/, "")}
+                    . Untick any you don't want. You can change amounts later.
                   </p>
                   {suggestions[0].partial && (
                     <p className="muted">
@@ -960,26 +963,28 @@ export function MonthlyBudgetsPanel({
                               setDeclined(next);
                             }}
                           />
-                          <span
-                            className="category-colour-dot"
-                            aria-hidden="true"
-                            style={{
-                              background:
-                                data.categories.find(
-                                  (c) => c.id === s.categoryId,
-                                )?.color ?? "var(--muted)",
-                            }}
-                          />
-                          <span className="budget-suggestion-name">
-                            {name(s.categoryId)}
-                            <small className="muted">
-                              Typically {money(s.typicalMinor, currency)} a
-                              month
-                            </small>
+                          <span className="budget-suggestion-row">
+                            <span
+                              className="category-colour-dot"
+                              aria-hidden="true"
+                              style={{
+                                background:
+                                  data.categories.find(
+                                    (c) => c.id === s.categoryId,
+                                  )?.color ?? "var(--muted)",
+                              }}
+                            />
+                            <span className="budget-suggestion-name">
+                              {name(s.categoryId)}
+                              <small className="muted">
+                                Typically {money(s.typicalMinor, currency)} a
+                                month
+                              </small>
+                            </span>
+                            <strong className="amount">
+                              {money(s.amountMinor, currency)}
+                            </strong>
                           </span>
-                          <strong className="amount">
-                            {money(s.amountMinor, currency)}
-                          </strong>
                         </label>
                       </li>
                     ))}
