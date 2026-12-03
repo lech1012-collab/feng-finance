@@ -33,6 +33,15 @@ export interface Subscription {
   status: SubscriptionStatus;
   needsReview: boolean;
   known: boolean;
+  /** Set when the series started with a trial charge and recently moved to a full price. */
+  trial?: TrialConversion;
+}
+export interface TrialConversion {
+  trialAmount: number;
+  trialDate: string;
+  fullAmount: number;
+  fullDate: string;
+  fullChargeId: string;
 }
 export const reviewPrefix = "subscription:";
 export function readReview(value?: string): SubscriptionReview | undefined {
@@ -101,6 +110,40 @@ export function subscriptionPriceRise(
     date: qualifying ? sorted.at(-1)!.date : undefined,
   };
 }
+/**
+ * A series that began with one or more trial-sized charges (at most one
+ * currency unit, such as £0.99) followed within 45 days by its first
+ * full-price charge (at least 3 units and 5 times the trial). Free trials with
+ * no charge at all leave no statement row, so only paid trials are visible.
+ * `charges` must be sorted oldest first.
+ */
+export function trialConversion(
+  charges: Transaction[],
+  currency: string,
+): TrialConversion | undefined {
+  const unit = 10 ** currencyPrecision(currency);
+  const first = charges.findIndex((t) => -t.amount > unit);
+  if (first < 1) return;
+  const trial = charges[first - 1],
+    full = charges[first];
+  const gap = day(full.date) - day(trial.date);
+  if (
+    -full.amount < 3 * unit ||
+    -full.amount < 5 * Math.max(1, -trial.amount) ||
+    gap < 1 ||
+    gap > 45
+  )
+    return;
+  return {
+    trialAmount: -trial.amount,
+    trialDate: trial.date,
+    fullAmount: -full.amount,
+    fullDate: full.date,
+    fullChargeId: full.id,
+  };
+}
+/** Show a trial warning for this long after the first full charge. */
+export const trialNoticeDays = 60;
 export function detectSubscriptions(
   transactions: Transaction[],
   settings: Setting[],
@@ -180,10 +223,16 @@ export function detectSubscriptions(
       last.categoryId?.startsWith("property-");
     const review = reviews.get(key);
     const cancellationEffectiveDate = cancellationEndDate(review);
+    const converted = trialConversion(charges, currency);
+    const trial =
+      converted && day(today) - day(converted.fullDate) <= trialNoticeDays
+        ? converted
+        : undefined;
     // An unexpected debit can break the old cadence of a cancelled bill.
     if (
       !cancellationEffectiveDate &&
       !known &&
+      !(trial && !everydayCategory) &&
       (everydayCategory || !(pattern && stable))
     )
       continue;
@@ -227,6 +276,7 @@ export function detectSubscriptions(
       status,
       needsReview,
       known,
+      trial,
     });
   }
   for (const c of candidates)

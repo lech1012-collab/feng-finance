@@ -241,3 +241,11 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* "How to cancel" link inside a recurring charge's overflow menu. */
+.app .subscription-card .object-menu > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+}
