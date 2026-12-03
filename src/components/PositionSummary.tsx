@@ -21,10 +21,19 @@ import { reportingBalanceHistory } from "../analytics/reporting-balance-history"
 import { BalanceTrend, type BalanceTrendProps } from "./BalanceTrend";
 import { ContextHelp } from "./ContextHelp";
 import { QualifiedFigure } from "./QualifiedFigure";
+import type { ReportingUpcomingPayment } from "../analytics/reporting-forecast";
+import { leftToSpend, potSavingDue } from "../analytics/left-to-spend";
 
 type PositionSummaryProps = BalanceTrendProps & {
   pots: Pot[];
   historyOnly?: boolean;
+  /** Supplied only when the selected month is the current period. */
+  leftToSpendContext?: {
+    upcoming: ReportingUpcomingPayment[];
+    periodStart: string;
+    periodEnd: string;
+    payday: boolean;
+  };
 };
 export function PositionSummary(props: PositionSummaryProps) {
   return props.historyOnly ? (
@@ -44,6 +53,7 @@ function PositionSnapshot({
   month,
   currency,
   period,
+  leftToSpendContext,
 }: PositionSummaryProps) {
   const today = localToday();
   const end = new Date(
@@ -180,6 +190,70 @@ function PositionSnapshot({
     valuations,
   );
   const setAside = potSummary.setAsideMinor;
+  const spendable =
+    leftToSpendContext && asOf === today
+      ? leftToSpend({
+          today,
+          periodEnd: leftToSpendContext.periodEnd,
+          cash: items
+            .filter((i) => i.account.accountType === "current")
+            .map((i) => ({
+              value: i.value,
+              date: i.observed,
+              verified: i.balanceVerified,
+            })),
+          cardDebt,
+          upcoming: leftToSpendContext.upcoming.map((p) => ({
+            date: p.date,
+            amount: p.amount,
+            merchant: p.merchant,
+          })),
+          pots: potSummary.items.map((item) => {
+            const { pot, progress } = item;
+            const paidIn = pot.linkedAccountId
+              ? safeSum(
+                  transactions
+                    .filter(
+                      (t) =>
+                        t.accountId === pot.linkedAccountId &&
+                        t.amount > 0 &&
+                        t.currency === pot.currency &&
+                        t.date >= leftToSpendContext.periodStart &&
+                        t.date <= today,
+                    )
+                    .map((t) => t.amount),
+                )
+              : undefined;
+            const due = potSavingDue({
+              monthlyMinor: progress.monthlyMinor,
+              remainingMinor: progress.remainingMinor,
+              contributionConfirmed: pot.contributions.some(
+                (c) => c.month === today.slice(0, 7),
+              ),
+              paidInMinor: paidIn,
+            });
+            return {
+              name: pot.name,
+              amount:
+                due === 0
+                  ? 0
+                  : convertMinor(due, pot.currency, currency, today, rates)
+                      ?.amount,
+            };
+          }),
+        })
+      : undefined;
+  const hasCurrentAccount = accounts.some(
+    (a) => a.accountType === "current" && a.includeInNetWorth !== false,
+  );
+  const untilLabel = leftToSpendContext?.payday ? "until payday" : "this month";
+  const lastDay = leftToSpendContext
+    ? new Date(
+        Date.parse(`${leftToSpendContext.periodEnd}T12:00:00Z`) - 86400000,
+      )
+        .toISOString()
+        .slice(0, 10)
+    : today;
   const priorDate = new Date(
     Date.parse(`${monthBounds(monthOffset(month, -period))[1]}T12:00:00Z`) -
       86400000,
@@ -367,6 +441,91 @@ function PositionSnapshot({
           complete &&
           metrics.worth}
       </div>
+      {spendable && hasCurrentAccount && (
+        <div className="left-to-spend">
+          <div className="position-reading">
+            <span>Left to spend {untilLabel}</span>
+            {spendable.available ? (
+              <strong>
+                <QualifiedFigure
+                  amount={money(spendable.value, currency)}
+                  approximate={converted}
+                />
+              </strong>
+            ) : (
+              <strong className="metric-unavailable">Unavailable</strong>
+            )}
+            <small>
+              {spendable.available
+                ? `To ${formatUkDate(lastDay)} · balances from ${formatUkDate(spendable.balanceDate)}`
+                : spendable.reason}
+            </small>
+          </div>
+          {spendable.available && (
+            <ContextHelp
+              title="How Left to spend is worked out"
+              label="How Left to spend is worked out"
+            >
+              <table className="left-to-spend-breakdown">
+                <tbody>
+                  <tr>
+                    <th scope="row">Cash in current accounts</th>
+                    <td className="amount">
+                      {money(spendable.cash, currency)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      Bills due by {formatUkDate(lastDay)} (
+                      {spendable.billCount})
+                    </th>
+                    <td className="amount">
+                      − {money(spendable.bills, currency)}
+                    </td>
+                  </tr>
+                  {spendable.rule.cards && (
+                    <tr>
+                      <th scope="row">Owed on credit cards</th>
+                      <td className="amount">
+                        − {money(spendable.cards, currency)}
+                      </td>
+                    </tr>
+                  )}
+                  {spendable.rule.pots && (
+                    <tr>
+                      <th scope="row">
+                        Pot savings still to make ({spendable.potCount})
+                      </th>
+                      <td className="amount">
+                        − {money(spendable.pots, currency)}
+                      </td>
+                    </tr>
+                  )}
+                  <tr>
+                    <th scope="row">Left to spend</th>
+                    <td className="amount">
+                      <strong>{money(spendable.value, currency)}</strong>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <p>
+                Savings accounts are not counted as spendable. Bills are the
+                regular payments Feng expects from your history and confirmed
+                recurring charges, excluding any already imported.
+              </p>
+              <p>
+                Balances come from your latest statements, dated{" "}
+                {formatUkDate(spendable.balanceDate)}. Spending since then is
+                not included until you import it.
+              </p>
+              {leftToSpendContext?.payday && (
+                <p>Payday is estimated from your recent salary payments.</p>
+              )}
+            </ContextHelp>
+          )}
+        </div>
+      )}
       {comparable && (
         <p className="balance-change">
           {comparable

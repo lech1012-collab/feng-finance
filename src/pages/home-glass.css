@@ -476,3 +476,53 @@
 .app .home-year-review-actions .link-button {
   min-height: 44px;
 }
+
+/* Left to spend: one figure under the balances, with its help beside it. */
+.app .home-dashboard .left-to-spend {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.app .home-dashboard .left-to-spend .position-reading {
+  padding: 0;
+}
+.app .home-dashboard .left-to-spend span {
+  font-weight: 550;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.app .home-dashboard .left-to-spend strong {
+  font-size: clamp(1.25rem, 5cqi, 1.8rem);
+  font-weight: 620;
+  letter-spacing: -0.043em;
+}
+.app .home-dashboard .left-to-spend strong.metric-unavailable {
+  font-size: 1rem;
+  color: var(--muted);
+  letter-spacing: -0.015em;
+}
+.app .home-dashboard .left-to-spend small {
+  color: var(--muted);
+}
+.left-to-spend-breakdown {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+.left-to-spend-breakdown th {
+  text-align: start;
+  font-weight: 450;
+  padding: 6px 8px 6px 0;
+}
+.left-to-spend-breakdown td {
+  text-align: end;
+  white-space: nowrap;
+  padding: 6px 0;
+}
+.left-to-spend-breakdown tr:last-child > * {
+  border-top: 1px solid var(--line);
+}

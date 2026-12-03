@@ -52,7 +52,12 @@ import {
   reportingCoverage,
   reportingMonthlySeries,
 } from "../analytics/reporting";
-import { reportingPeriod, reportingPeriodLabel } from "../domain/period";
+import {
+  periodMonth,
+  readPeriodStart,
+  reportingPeriod,
+  reportingPeriodLabel,
+} from "../domain/period";
 import { QualifiedFigure } from "../components/QualifiedFigure";
 
 export default function Home({
@@ -571,6 +576,24 @@ export default function Home({
         pots={data.pots}
         month={month}
         currency={currency}
+        leftToSpendContext={
+          month === periodMonth(today, data.settings, data.transactions)
+            ? {
+                upcoming: forecast.upcoming,
+                periodStart: reportingPeriod(
+                  month,
+                  data.settings,
+                  data.transactions,
+                )[0],
+                periodEnd: reportingPeriod(
+                  month,
+                  data.settings,
+                  data.transactions,
+                )[1],
+                payday: readPeriodStart(data.settings).mode === "payday",
+              }
+            : undefined
+        }
       />
 
       <section className="card month-summary">
