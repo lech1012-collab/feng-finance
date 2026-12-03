@@ -3,6 +3,31 @@ import { BaseParser } from "./common";
 import { identifyPeriod } from "./period";
 import { parseMoney } from "../domain/money";
 const moneyRE = /^(?:[£€$]\s*)?[+-]?\d[\d,]*\.\d{2}$/;
+// Revolut prints dates as "3 Nov 2026" or, depending on the app's language
+// setting, as "Nov 3, 2026" / "November 1, 2026". Rewrite the month-first form
+// to the day-first form the shared reader understands. The comma and four-digit
+// year make this unambiguous, so it never reorders numeric day/month dates.
+const monthFirstDateRE =
+  /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2}),\s*(\d{4})\b/gi;
+const dayFirst = (text: string) =>
+  text.replace(
+    monthFirstDateRE,
+    (_, month, day, year) => `${day} ${month} ${year}`,
+  );
+function withDayFirstDates(rows: TextRow[]): TextRow[] {
+  return rows.map((row) =>
+    monthFirstDateRE.test(row.text)
+      ? {
+          ...row,
+          text: dayFirst(row.text),
+          items: row.items.map((item) => ({
+            ...item,
+            text: dayFirst(item.text),
+          })),
+        }
+      : row,
+  );
+}
 export class RevolutStatementParser extends BaseParser {
   institution = "Revolut" as const;
   canParse(rows: TextRow[]) {
@@ -23,7 +48,9 @@ export class RevolutStatementParser extends BaseParser {
         r.text.trim(),
       ),
     );
-    return start ? rows.filter((r) => r.page >= start.page) : rows;
+    return withDayFirstDates(
+      start ? rows.filter((r) => r.page >= start.page) : rows,
+    );
   }
   identifyStatementPeriod(rows: TextRow[]) {
     return identifyPeriod(
