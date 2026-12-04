@@ -58,7 +58,7 @@ describe("dates and normalization", () => {
   ])("parses %s", (raw, expected) =>
     expect(parseDate(raw, "2026-09-30")).toBe(expected),
   );
-  it.each(["31 Feb 2026", "2026-13-01", "09/31/2026", "Sep 18, 2026"])(
+  it.each(["31 Feb 2026", "2026-13-01", "09/31/2026", "Sep 31, 2026"])(
     "rejects bad dates %s",
     (raw) => expect(() => parseDate(raw)).toThrow(),
   );

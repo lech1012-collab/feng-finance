@@ -13,6 +13,7 @@ import {
   type ExtractedFile,
 } from "./pipeline";
 import type { PdfImportSession } from "./pdf-session-types";
+import { unreadStatementMessage } from "./pdf-review";
 import generatedCard from "../tests/synthetic-barclaycard-pdf-text.json";
 
 function source(kind: "T1" | "T4" | "T5GBP" | "T6"): ExtractedFile {
@@ -278,5 +279,50 @@ describe("supported bank readers precede generic inference", () => {
     expect(generic).toHaveBeenCalled();
     expect(draft.parserFallback).toBe(false);
     expect(draft.statement.parserMethod).toBe("ocr");
+  });
+});
+
+describe("failure messages say what was recognised", () => {
+  it("names the recognised bank when its statement dates cannot be found", async () => {
+    const file = source("T5GBP");
+    const items = file.extraction!.items.filter(
+      (item) => !/^Statement period/i.test(item.text),
+    );
+    file.extraction!.items.splice(0, file.extraction!.items.length, ...items);
+    file.rows = reconstructRows(
+      items.map((item) => ({ ...item, y: item.y + item.height })),
+    );
+    await expect(prepareDraft(file)).rejects.toThrow(
+      "This looks like a Revolut statement, but Feng couldn't find the statement dates on it.",
+    );
+  });
+  it.each([
+    [
+      "missing-period",
+      "Revolut",
+      /^This looks like a Revolut statement, but Feng couldn't find the statement dates/,
+    ],
+    [
+      "missing-currency",
+      "American Express",
+      /^This looks like an American Express statement, but Feng couldn't tell which currency/,
+    ],
+    [
+      "mapping-needed",
+      "Barclays",
+      /^This looks like a Barclays statement, but its layout differs/,
+    ],
+    [
+      "missing-period",
+      "Other",
+      /^Feng couldn't find the statement dates on this PDF/,
+    ],
+    [
+      "mapping-needed",
+      "Other",
+      /^Feng doesn't have a dedicated reader for this bank/,
+    ],
+  ] as const)("%s for %s", (code, bank, expected) => {
+    expect(unreadStatementMessage(code, bank)).toMatch(expected);
   });
 });

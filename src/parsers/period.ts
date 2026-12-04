@@ -1,5 +1,5 @@
 import type { TextRow } from "../domain/models";
-import { parseDate } from "../domain/dates";
+import { DATE_SOURCE, parseDate } from "../domain/dates";
 
 export interface StatementPeriod {
   start: string;
@@ -8,8 +8,7 @@ export interface StatementPeriod {
 export const PERIOD_ERROR =
   "Statement dates could not be read from this PDF. Enter the start and end dates printed on the statement below, then choose Parse again. No transactions have been saved.";
 
-const date =
-  "(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/.]\\d{1,2}[/.](?:\\d{4}|\\d{2})|\\d{1,2}\\s+[A-Za-z]{3,9}(?:\\s+(?:\\d{4}|\\d{2}))?)";
+const date = DATE_SOURCE;
 const boundary = "(?![\\dA-Za-z]|\\s+\\d)";
 const range = `(${date})\\s*(?:to|–|—|-)\\s*(${date})${boundary}`;
 const shortRange = `([0-9]{1,2})\\s*(?:to|–|—|-)\\s*(${date})${boundary}`;

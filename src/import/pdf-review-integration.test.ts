@@ -674,7 +674,9 @@ describe("PDF review pipeline integrity", () => {
     file.extraction!.items = file.extraction!.items.filter(
       (item) => item.y !== 65,
     );
-    await expect(prepareDraft(file)).rejects.toThrow("Statement period");
+    await expect(prepareDraft(file)).rejects.toThrow(
+      "couldn't find the statement dates",
+    );
     expect(file.generic?.table.rows.length).toBeGreaterThan(0);
     expect(file.generic?.errorCode).toBe("missing-period");
   });

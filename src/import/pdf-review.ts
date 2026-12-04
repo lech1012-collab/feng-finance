@@ -192,6 +192,32 @@ function legacyParsed(
   }
 }
 
+/**
+ * Says what was recognised before saying what was not, so a statement from a
+ * supported bank is never reported as if Feng had no idea what it was.
+ * Never include account numbers or statement values here.
+ */
+export function unreadStatementMessage(
+  errorCode: GenericParseResult["errorCode"],
+  bank: Institution,
+) {
+  const known =
+    bank === "Other"
+      ? undefined
+      : `This looks like ${/^[AEIOU]/i.test(bank) ? "an" : "a"} ${bank} statement, but`;
+  if (errorCode === "missing-period")
+    return known
+      ? `${known} Feng couldn't find the statement dates on it. Enter the start and end dates printed on the PDF, then check again.`
+      : "Feng couldn't find the statement dates on this PDF. Enter the start and end dates printed on it, then check again.";
+  if (errorCode === "missing-currency")
+    return known
+      ? `${known} Feng couldn't tell which currency it is in. Choose the matching account. A statement with several currencies needs to be exported once per currency.`
+      : "Feng couldn't tell which currency this statement is in. Choose the matching account. A statement with several currencies needs to be exported once per currency.";
+  return known
+    ? `${known} its layout differs from the ones Feng knows, so the transaction columns couldn't be found. Match the date, description and money columns below.`
+    : "Feng doesn't have a dedicated reader for this bank and couldn't find the transaction columns on its own. Match the date, description and money columns below.";
+}
+
 /** Select supported digital bank readers before attempting generic column inference. */
 export async function preparePdfReading(
   extracted: ExtractedFile,
@@ -367,15 +393,8 @@ export async function preparePdfReading(
       options.template.id,
       generic.checks.reconciledExactly,
     );
-  if (!generic.parsed) {
-    const message =
-      generic.errorCode === "missing-period"
-        ? "Statement period could not be identified. Enter the dates printed on the PDF, then check again."
-        : generic.errorCode === "missing-currency"
-          ? "Statement currency could not be identified safely. Choose the matching account; multi-currency PDFs need separate statements per currency."
-          : "The transaction columns could not be identified. Map the date, description and money columns below.";
-    throw new Error(message);
-  }
+  if (!generic.parsed)
+    throw new Error(unreadStatementMessage(generic.errorCode, bank));
   return { parsed: generic.parsed, generic, fallback: false };
 }
 

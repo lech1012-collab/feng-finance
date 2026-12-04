@@ -5,14 +5,13 @@ import type {
   ParsedTransaction,
   TextRow,
 } from "../domain/models";
-import { parseDate } from "../domain/dates";
+import { DATE_SOURCE, parseDate } from "../domain/dates";
 import { parseMoney, currencyPrecision } from "../domain/money";
 import { normalizeDescription, normalizeMerchant } from "../domain/normalize";
 import { reconcile } from "../domain/reconcile";
 import type { StatementParser } from "./interface";
 import { identifyPeriod, validatePeriod, type StatementPeriod } from "./period";
-const dateSource =
-  "(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}|\\d{1,2}\\s+[A-Za-z]{3,9}(?:\\s+\\d{2,4})?)";
+const dateSource = DATE_SOURCE;
 const amountRE =
   /^(?:[£€$¥]\s*)?[+\-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,3})?(?:\s*(?:CR|DR))?$|^\((?:[£€$¥]\s*)?\d[\d,.]*\)$/i;
 export abstract class BaseParser implements StatementParser {
