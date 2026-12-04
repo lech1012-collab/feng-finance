@@ -207,8 +207,8 @@ export function unreadStatementMessage(
       : `This looks like ${/^[AEIOU]/i.test(bank) ? "an" : "a"} ${bank} statement, but`;
   if (errorCode === "missing-period")
     return known
-      ? `${known} Feng couldn't find the statement dates on it. Enter the start and end dates printed on the PDF, then check again.`
-      : "Feng couldn't find the statement dates on this PDF. Enter the start and end dates printed on it, then check again.";
+      ? `${known} Feng couldn't find the statement dates on it. Enter the dates printed on the PDF, then check again.`
+      : "Feng couldn't find the statement dates on this PDF. Enter the dates printed on the PDF, then check again.";
   if (errorCode === "missing-currency")
     return known
       ? `${known} Feng couldn't tell which currency it is in. Choose the matching account. A statement with several currencies needs to be exported once per currency.`
