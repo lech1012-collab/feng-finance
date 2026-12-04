@@ -161,6 +161,41 @@ describe("UK Revolut layout", () => {
       "multiple or unreadable products",
     );
   });
+  it("reads statements printed with month-first dates (US English app setting)", () => {
+    const items = layoutItems("revolut").map((item) => ({
+      ...item,
+      text: item.text
+        .replace(
+          "1 September 2026 - 30 September 2026",
+          "Generated on the Sep 30, 2026",
+        )
+        .replace(
+          "Account transactions from 1 September 2026 to 30 September 2026",
+          "Account transactions from September 1, 2026 to September 30, 2026",
+        )
+        .replace(/^(\d{1,2}) Sept 2026$/, "Sep $1, 2026"),
+    }));
+    expect(items.some((i) => i.text === "Sep 10, 2026")).toBe(true);
+    const rows = reconstructRows(items);
+    expect(detectBank(rows).institution).toBe("Revolut");
+    const s = parser.parse(rows);
+    const reference = parser.parse(fixture("revolut"));
+    expect(s).toMatchObject({
+      periodStart: "2026-09-01",
+      periodEnd: "2026-09-30",
+      accountIdentifier: "•••• 5678",
+      openingBalance: 50000,
+      closingBalance: 94000,
+    });
+    expect(s.transactions.map((t) => [t.date, t.amount, t.type])).toEqual(
+      reference.transactions.map((t) => [t.date, t.amount, t.type]),
+    );
+    expect(s.warnings).toEqual(reference.warnings);
+    expect(parser.validate(s)).toMatchObject({
+      status: "reconciled",
+      difference: 0,
+    });
+  });
   it("rejects mixed statement currencies", () => {
     const items = layoutItems("revolut");
     items.find((i) => i.page === 3 && i.text === "GBP Statement")!.text =

@@ -1,11 +1,15 @@
-import { isoDate, parseDate } from "../../domain/dates";
+import {
+  DATE_RE,
+  isoDate,
+  isYearlessDate,
+  parseDate,
+} from "../../domain/dates";
 import { parseMoney } from "../../domain/money";
 import type { StatementPeriod } from "../../parsers/period";
 import type { ColumnRole, LayoutMapping } from "./types";
-export const DATE_PATTERN =
-  /^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}(?:\s+\d{2,4})?|[A-Za-z]{3,9}\s+\d{1,2}(?:\s+\d{2,4})?)$/;
+export const DATE_PATTERN = DATE_RE;
 export const DATE_LIKE =
-  /^(?:\d{1,2}[/.]\d|\d{4}-\d|\d{1,2}\s+[A-Za-z]{3}|[A-Za-z]{3,9}\s+\d)/;
+  /^(?:\d{1,2}[/.]\d|\d{4}-\d|\d{1,2}(?:st|nd|rd|th)?[\s-]+[A-Za-z]{3}|[A-Za-z]{3,9}\.?\s+\d)/;
 export const MONEY_PATTERN =
   /^(?:(?:GBP|EUR|USD|CHF|AUD|CAD|NZD|HKD|SGD|JPY|KWD)\s*)?(?:[£€$¥]\s*)?[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,3})?-?(?:\s*(?:CR|DR))?$|^\((?:[£€$¥]\s*)?\d[\d,.]*\)(?:\s*(?:CR|DR))?$/i;
 export function readMoney(raw: string, currency = "GBP"): number | undefined {
@@ -32,7 +36,7 @@ export function readDate(
   try {
     // A yearless source date may cross December/January. Infer a year only
     // when the printed period contains a unique calendar occurrence.
-    if (/^(?:\d{1,2}\s+[A-Za-z]{3,9}|[A-Za-z]{3,9}\s+\d{1,2})$/.test(text)) {
+    if (isYearlessDate(text)) {
       const candidates: string[] = [];
       for (
         let year = +period.start.slice(0, 4);
